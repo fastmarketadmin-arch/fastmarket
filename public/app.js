@@ -196,6 +196,27 @@
     document.getElementById('loginErrorBox').classList.remove('visible');
   }
 
+  function buildGuestAccount() {
+    return {
+      username: '__visitante__',
+      displayName: 'Visitante',
+      empresa: '',
+      role: 'lectura',
+      isGuest: true,
+      enabled: true,
+      permissions: Access.READ_ONLY_DEFAULTS()
+    };
+  }
+
+  function enterGuestMode() {
+    state.currentUser = buildGuestAccount();
+    localStorage.setItem(KEY_SESSION, JSON.stringify({ username: '__visitante__', ts: Date.now() }));
+    hideLoginScreen();
+    applyPermissionVisibility();
+    renderAll();
+    showToast('Modo visitante (solo lectura)');
+  }
+
   async function attemptLogin(usernameInput, passwordInput) {
     const uname = String(usernameInput || '').trim().toLowerCase();
     const pass = String(passwordInput || '');
@@ -1509,7 +1530,9 @@
     if (!currentU) return;
 
     const adminMode = isAdmin();
-    const visibleAccounts = adminMode
+    const visibleAccounts = currentU.isGuest
+      ? []
+      : adminMode
       ? state.users
       : state.users.filter((x) => x.username === currentU.username);
 
@@ -1695,8 +1718,9 @@
     const u = state.currentUser;
     if (!u) return;
     const badgeInfo = Access.describeAccessBadge(u);
+    const labelName = u.isGuest ? 'Visitante' : u.username;
     document.getElementById('currentAccountSummary').textContent =
-      `${u.username}${u.empresa ? ' (' + u.empresa + ')' : ''} · ${badgeInfo.text}`;
+      `${labelName}${u.empresa ? ' (' + u.empresa + ')' : ''} · ${badgeInfo.text}`;
     document.getElementById('new-user-status').textContent = '';
     renderSettingsUsers();
     document.getElementById('usersModal').classList.add('open');
@@ -2353,6 +2377,7 @@
 
   function bindEvents() {
     // Login form & quick demo buttons
+    document.getElementById('btnGuestLogin').addEventListener('click', enterGuestMode);
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       await attemptLogin(
@@ -2937,13 +2962,15 @@
       }
       if (Array.isArray(latest.users) && JSON.stringify(latest.users) !== JSON.stringify(state.users)) {
         state.users = latest.users;
-        const refreshedMe = state.users.find((u) => u.username === state.currentUser.username);
-        if (!refreshedMe || refreshedMe.enabled === false) {
-          logoutSession();
-          return;
+        if (!state.currentUser.isGuest) {
+          const refreshedMe = state.users.find((u) => u.username === state.currentUser.username);
+          if (!refreshedMe || refreshedMe.enabled === false) {
+            logoutSession();
+            return;
+          }
+          state.currentUser = refreshedMe;
+          applyPermissionVisibility();
         }
-        state.currentUser = refreshedMe;
-        applyPermissionVisibility();
         changed = true;
       }
       if (latest.settings && Number(latest.settings.diasAviso) !== state.diasAviso) {
@@ -2964,10 +2991,14 @@
       const rawSess = localStorage.getItem(KEY_SESSION);
       if (rawSess) {
         const sess = JSON.parse(rawSess);
-        const found = state.users.find(
-          (u) => u.username === sess.username && u.enabled !== false
-        );
-        if (found) restoredAccount = found;
+        if (sess.username === '__visitante__') {
+          restoredAccount = buildGuestAccount();
+        } else {
+          const found = state.users.find(
+            (u) => u.username === sess.username && u.enabled !== false
+          );
+          if (found) restoredAccount = found;
+        }
       }
     } catch (_) {}
 

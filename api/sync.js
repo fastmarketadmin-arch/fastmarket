@@ -11,7 +11,12 @@ function getSupabaseEnv() {
     process.env.SUPABASE_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
     ''
-  ).trim().replace(/\/+$/, '');
+  )
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/rest\/v1$/i, '')
+    .replace(/\/+$/, '');
+
   const key = (
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_SECRET_KEY ||
@@ -50,14 +55,29 @@ export default async function handler(req, res) {
 
       if (!resp.ok) {
         const errText = await resp.text().catch(() => '');
-        if (resp.status === 404 || errText.includes('42P01') || errText.includes('fast_market_store')) {
+        const isMissingTable =
+          resp.status === 404 ||
+          errText.includes('42P01') ||
+          errText.includes('PGRST205') ||
+          errText.includes('Could not find the table');
+
+        if (isMissingTable) {
           return res.status(200).json({
             cloud: false,
             reason: 'missing_table',
-            message: 'Ejecuta supabase/migrations/001_fast_market.sql en Supabase SQL Editor.'
+            httpStatus: resp.status,
+            detail: errText.slice(0, 300),
+            message: 'La tabla public.fast_market_store no existe en este proyecto de Supabase.'
           });
         }
-        return res.status(502).json({ cloud: false, error: 'Error al leer Supabase', detail: errText.slice(0, 200) });
+
+        return res.status(200).json({
+          cloud: false,
+          reason: 'supabase_error',
+          httpStatus: resp.status,
+          detail: errText.slice(0, 300),
+          message: 'Supabase rechazó la conexión. Revisa el detalle.'
+        });
       }
 
       const rows = await resp.json();
@@ -73,7 +93,12 @@ export default async function handler(req, res) {
         settings: map.settings && typeof map.settings === 'object' ? map.settings : null
       });
     } catch (err) {
-      return res.status(502).json({ cloud: false, error: 'No se pudo conectar a Supabase' });
+      return res.status(502).json({
+        cloud: false,
+        reason: 'network_error',
+        error: 'No se pudo conectar a Supabase',
+        detail: String(err && err.message ? err.message : err).slice(0, 200)
+      });
     }
   }
 
@@ -110,7 +135,12 @@ export default async function handler(req, res) {
 
       if (!resp.ok) {
         const errText = await resp.text().catch(() => '');
-        return res.status(502).json({ cloud: false, error: 'Error al guardar en Supabase', detail: errText.slice(0, 200) });
+        return res.status(502).json({
+          cloud: false,
+          httpStatus: resp.status,
+          error: 'Error al guardar en Supabase',
+          detail: errText.slice(0, 300)
+        });
       }
 
       return res.status(200).json({ cloud: true, savedAt: nowIso });
