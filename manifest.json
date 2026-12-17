@@ -1,0 +1,38 @@
+{
+  "id": "./",
+  "name": "Inventario Fast Market",
+  "short_name": "Fast Market",
+  "description": "Control móvil de inventario, fotografía de anaquel y monitoreo de fechas de caducidad.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F7F4",
+  "theme_color": "#4E8452",
+  "icons": [
+    {
+      "src": "./brand/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand/app-icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./brand/app-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
