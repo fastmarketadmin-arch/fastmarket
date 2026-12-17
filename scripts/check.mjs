@@ -8,7 +8,8 @@ const requiredFiles = [
   'public/app.js',
   'public/seed-data.js',
   'public/manifest.json',
-  'public/sw.js'
+  'public/sw.js',
+  'api/sync.js'
 ];
 
 for (const file of requiredFiles) {
@@ -17,7 +18,8 @@ for (const file of requiredFiles) {
   }
 }
 
-for (const jsFile of ['public/permissions.js', 'public/app.js', 'public/seed-data.js', 'public/sw.js']) {
+for (const jsFile of ['public/permissions.js', 'public/app.js', 'public/seed-data.js', 'public/sw.js',
+  'api/sync.js']) {
   execFileSync(process.execPath, ['--check', jsFile], { stdio: 'inherit' });
 }
 

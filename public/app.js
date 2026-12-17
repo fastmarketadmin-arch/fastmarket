@@ -125,10 +125,52 @@
     }
   }
 
+  let cloudEnabled = false;
+  let cloudSyncInFlight = false;
+
+  async function pushToCloud() {
+    if (!cloudEnabled) return;
+    try {
+      cloudSyncInFlight = true;
+      await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: state.items,
+          users: state.users,
+          settings: { diasAviso: state.diasAviso },
+          actor: state.currentUser ? state.currentUser.username : 'system'
+        })
+      });
+    } catch (_) {
+      // Offline fallback: IndexedDB already has the latest state
+    } finally {
+      cloudSyncInFlight = false;
+    }
+  }
+
+  async function pullFromCloud(silent = false) {
+    if (cloudSyncInFlight) return null;
+    try {
+      const resp = await fetch('/api/sync', { method: 'GET', cache: 'no-store' });
+      if (!resp.ok) return null;
+      const payload = await resp.json();
+      if (!payload || !payload.cloud) {
+        cloudEnabled = false;
+        return null;
+      }
+      cloudEnabled = true;
+      return payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function persistAll() {
     await dbSet(KEY_ITEMS, state.items);
     await dbSet(KEY_SETTINGS, { diasAviso: state.diasAviso });
     await dbSet(KEY_USERS, state.users);
+    await pushToCloud();
   }
 
   function cloneSeed() {
@@ -2828,6 +2870,7 @@
 
   /* -------------------- Bootstrap -------------------- */
   async function init() {
+    // 1. Load local cache first for instant startup
     const savedSettings = await dbGet(KEY_SETTINGS);
     if (savedSettings && savedSettings.diasAviso) {
       state.diasAviso = Math.max(1, Math.min(365, Number(savedSettings.diasAviso) || 15));
@@ -2847,8 +2890,73 @@
       state.items = cloneSeed();
     }
 
-    await persistAll();
+    // 2. Sync with Supabase cloud if configured
+    const remote = await pullFromCloud();
+    if (remote && remote.cloud) {
+      let needsInitialPush = false;
+      if (remote.settings && remote.settings.diasAviso) {
+        state.diasAviso = Math.max(1, Math.min(365, Number(remote.settings.diasAviso) || 15));
+      } else {
+        needsInitialPush = true;
+      }
+      if (Array.isArray(remote.users) && remote.users.length > 0) {
+        state.users = remote.users;
+      } else {
+        needsInitialPush = true;
+      }
+      if (Array.isArray(remote.items) && remote.items.length > 0) {
+        state.items = remote.items;
+      } else {
+        needsInitialPush = true;
+      }
+
+      await dbSet(KEY_ITEMS, state.items);
+      await dbSet(KEY_SETTINGS, { diasAviso: state.diasAviso });
+      await dbSet(KEY_USERS, state.users);
+      if (needsInitialPush) {
+        await pushToCloud();
+      }
+    } else {
+      await dbSet(KEY_ITEMS, state.items);
+      await dbSet(KEY_SETTINGS, { diasAviso: state.diasAviso });
+      await dbSet(KEY_USERS, state.users);
+    }
+
     bindEvents();
+
+    // 3. Background cloud refresh every 15s when idle (no modal open)
+    setInterval(async () => {
+      if (!cloudEnabled || !state.currentUser || document.hidden) return;
+      if (document.querySelector('.modal-backdrop.open, .camera-modal.open, .lightbox.open')) return;
+      const latest = await pullFromCloud(true);
+      if (!latest || !latest.cloud) return;
+      let changed = false;
+      if (Array.isArray(latest.items) && JSON.stringify(latest.items) !== JSON.stringify(state.items)) {
+        state.items = latest.items;
+        changed = true;
+      }
+      if (Array.isArray(latest.users) && JSON.stringify(latest.users) !== JSON.stringify(state.users)) {
+        state.users = latest.users;
+        const refreshedMe = state.users.find((u) => u.username === state.currentUser.username);
+        if (!refreshedMe || refreshedMe.enabled === false) {
+          logoutSession();
+          return;
+        }
+        state.currentUser = refreshedMe;
+        applyPermissionVisibility();
+        changed = true;
+      }
+      if (latest.settings && Number(latest.settings.diasAviso) !== state.diasAviso) {
+        state.diasAviso = Math.max(1, Math.min(365, Number(latest.settings.diasAviso) || 15));
+        changed = true;
+      }
+      if (changed) {
+        await dbSet(KEY_ITEMS, state.items);
+        await dbSet(KEY_SETTINGS, { diasAviso: state.diasAviso });
+        await dbSet(KEY_USERS, state.users);
+        renderAll();
+      }
+    }, 15000);
 
     // Restore active session if valid
     let restoredAccount = null;
