@@ -212,15 +212,7 @@
 
     document.getElementById('chipBitacora').style.display = can('bitacora.view') ? 'inline-block' : 'none';
 
-    // Supplier helpful quick filter & banner
     const isSupplierRole = u.role === 'proveedor';
-    const supBanner = document.getElementById('supplierModeBanner');
-    supBanner.classList.toggle('visible', isSupplierRole);
-    if (isSupplierRole) {
-      const empLabel = u.empresa ? ` (${u.empresa})` : '';
-      document.getElementById('supplierBannerText').textContent =
-        `Modo Proveedor activo${empLabel}: registra productos, toma fotos, ingresa fechas de caducidad y surte unidades.`;
-    }
     document.getElementById('chipActivosMine').style.display = isSupplierRole ? 'inline-block' : 'none';
     document.getElementById('chipInvMine').style.display = isSupplierRole ? 'inline-block' : 'none';
 
@@ -290,9 +282,9 @@
     if (!item.fechaCaducidad) {
       return {
         code: 'nodate',
-        label: 'Sin Fecha',
+        label: 'Sin fecha',
         daysLeft: null,
-        relativeText: 'Sin caducidad registrada',
+        relativeText: '',
         inAlertWindow: false,
         barPct: 0,
         barColor: '#94A3B8'
@@ -302,9 +294,9 @@
     if (!dt) {
       return {
         code: 'nodate',
-        label: 'Sin Fecha',
+        label: 'Sin fecha',
         daysLeft: null,
-        relativeText: 'Sin caducidad registrada',
+        relativeText: '',
         inAlertWindow: false,
         barPct: 0,
         barColor: '#94A3B8'
@@ -319,7 +311,7 @@
         code: 'expired',
         label: 'Caducado',
         daysLeft,
-        relativeText: abs === 1 ? 'Caducó ayer' : `Caducó hace ${abs} días`,
+        relativeText: `-${abs}d`,
         inAlertWindow: true,
         barPct: 100,
         barColor: '#DC2626'
@@ -328,9 +320,9 @@
     if (daysLeft === 0) {
       return {
         code: 'urgent',
-        label: 'Vence hoy',
+        label: 'Hoy',
         daysLeft: 0,
-        relativeText: 'Caduca hoy mismo',
+        relativeText: 'Hoy',
         inAlertWindow: true,
         barPct: 8,
         barColor: '#EA580C'
@@ -340,9 +332,9 @@
     if (daysLeft <= urgentCutoff) {
       return {
         code: 'urgent',
-        label: `Urgente · ${daysLeft}d`,
+        label: `${daysLeft}d`,
         daysLeft,
-        relativeText: daysLeft === 1 ? 'Vence mañana' : `Vence en ${daysLeft} días`,
+        relativeText: `${daysLeft}d`,
         inAlertWindow: true,
         barPct: Math.max(12, Math.round((daysLeft / Math.max(threshold, 15)) * 100)),
         barColor: '#EA580C'
@@ -351,9 +343,9 @@
     if (daysLeft <= threshold) {
       return {
         code: 'warning',
-        label: `Por caducar · ${daysLeft}d`,
+        label: `${daysLeft}d`,
         daysLeft,
-        relativeText: `Vence en ${daysLeft} días`,
+        relativeText: `${daysLeft}d`,
         inAlertWindow: true,
         barPct: Math.min(85, Math.max(25, Math.round((daysLeft / Math.max(threshold * 1.5, 30)) * 100))),
         barColor: '#D97706'
@@ -363,7 +355,7 @@
       code: 'valid',
       label: 'Vigente',
       daysLeft,
-      relativeText: `Faltan ${daysLeft} días`,
+      relativeText: `${daysLeft}d`,
       inAlertWindow: false,
       barPct: Math.min(100, Math.max(45, Math.round((daysLeft / 90) * 100))),
       barColor: '#059669'
@@ -469,7 +461,7 @@
   function renderProductCard(item, contextTab) {
     const exp = evaluateExpiry(item);
     const statusClass = item.activo ? `status-${exp.code}` : 'is-inactive';
-    const stockDisplay = item.stock !== null && item.stock !== undefined ? `${item.stock} pzs` : 'En piso';
+    const stockDisplay = item.stock !== null && item.stock !== undefined ? `${item.stock}` : '—';
     const stockClass = item.stock !== null && item.stock !== undefined ? '' : 'uncounted';
 
     const allowPhoto = can('products.photo');
@@ -507,7 +499,7 @@
     const stepperHtml = `
       <div class="stepper">
         ${allowStockOut ? `<button type="button" class="step-btn" data-action="dec" data-id="${item.id}" title="Descontar unidad">−</button>` : ''}
-        <span class="step-val ${stockClass}">${escapeHtml(stockDisplay)}</span>
+        <button type="button" class="step-val ${stockClass}" data-action="set-stock" data-id="${item.id}" title="Toca para escribir cantidad exacta">${escapeHtml(stockDisplay)}</button>
         ${allowStockIn ? `<button type="button" class="step-btn" data-action="inc" data-id="${item.id}" title="Sumar unidad">+</button>` : ''}
       </div>
     `;
@@ -524,7 +516,7 @@
       rightBtnsHtml = `
         <div class="card-btns">
           ${allowEdit ? `<button type="button" class="mini-btn" data-action="edit" data-id="${item.id}">Editar</button>` : ''}
-          ${allowStockIn ? `<button type="button" class="mini-btn accent" data-action="restock" data-id="${item.id}">+ Surtir entrada</button>` : ''}
+          ${allowStockIn ? `<button type="button" class="mini-btn accent" data-action="restock" data-id="${item.id}">+ Surtir</button>` : ''}
         </div>
       `;
     } else {
@@ -547,15 +539,14 @@
             </div>
             <h3 class="p-name" data-action="detail" data-id="${item.id}">${escapeHtml(item.nombre)}</h3>
             <div class="p-date-row">
-              <span>Cad: <strong>${escapeHtml(formatDateHuman(item.fechaCaducidad))}</strong></span>
-              <span>· ${escapeHtml(exp.relativeText)}</span>
+              <span>${escapeHtml(formatDateHuman(item.fechaCaducidad))}</span>
               ${supplierBadge}
             </div>
           </div>
         </div>
         ${lifeBarHtml}
         <div class="p-actions">
-          ${!item.activo ? `<span style="font-size:0.75rem;font-weight:700;color:var(--text-light);">Historial (${escapeHtml(exp.label)})</span>` : stepperHtml}
+          ${!item.activo ? `<span></span>` : stepperHtml}
           ${rightBtnsHtml}
         </div>
       </article>
@@ -575,7 +566,7 @@
     }
     const n = state.items.filter((x) => x.activo && canAccessItem(x) && evaluateExpiry(x).daysLeft < 0 && x.fechaCaducidad).length;
     btn.hidden = !n || !can('caducar.view');
-    btn.textContent = n === 1 ? 'Hay 1 producto caducado en piso. Revisarlo' : `Hay ${n} productos caducados en piso. Revisarlos`;
+    btn.textContent = n === 1 ? '1 caducado en existencia' : `${n} caducados en existencia`;
   }
 
   function renderAll() {
@@ -590,7 +581,7 @@
     const noPhotoActiveCount = activeItems.filter((i) => !i.foto).length;
 
     document.getElementById('headerSubStats').textContent =
-      `${activeItems.length} activos · ${alertItems.length} en alerta · ${visibleItems.length} en catálogo`;
+      `${activeItems.length} activos · ${alertItems.length} por caducar`;
     document.getElementById('thresholdPillLabel').textContent = `${state.diasAviso}d`;
 
     ['dBadgeActivos', 'mBadgeActivos'].forEach((id) => {
@@ -608,7 +599,7 @@
     // TAB 1: ACTIVOS
     document.getElementById('activosKpiGrid').innerHTML = `
       <button type="button" class="kpi-card ${state.activosFilter === 'all' ? 'active-filter' : ''}" data-akpi="all">
-        <span class="kpi-label">En existencia</span>
+        <span class="kpi-label">Activos</span>
         <span class="kpi-val">${activeItems.length}</span>
       </button>
       <button type="button" class="kpi-card kpi-valid ${state.activosFilter === 'valid' ? 'active-filter' : ''}" data-akpi="valid">
@@ -616,7 +607,7 @@
         <span class="kpi-val">${validActiveCount}</span>
       </button>
       <button type="button" class="kpi-card ${expiredActiveCount > 0 ? 'kpi-danger' : 'kpi-warn'} ${state.activosFilter === 'alert' ? 'active-filter' : ''}" data-akpi="alert">
-        <span class="kpi-label">Alerta (≤${state.diasAviso}d)</span>
+        <span class="kpi-label">Por caducar</span>
         <span class="kpi-val">${alertItems.length}</span>
       </button>
       <button type="button" class="kpi-card ${state.activosFilter === 'nophoto' ? 'active-filter' : ''}" data-akpi="nophoto">
@@ -645,9 +636,8 @@
     if (!filteredActivos.length) {
       activosListEl.innerHTML = `
         <div class="empty-box" style="grid-column: 1 / -1;">
-          <h3>No hay productos activos con este filtro</h3>
-          <p>${can('products.create') ? 'Registra un producto o lote nuevo con foto y fecha de caducidad.' : 'Cambia el filtro de búsqueda para consultar otros productos.'}</p>
-          ${can('products.create') ? '<button type="button" class="btn-primary" id="btnEmptyActivosAdd">+ Registrar producto</button>' : ''}
+          <h3>Sin productos</h3>
+          ${can('products.create') ? '<button type="button" class="btn-primary" id="btnEmptyActivosAdd" style="margin-top:8px;">+ Nuevo</button>' : ''}
         </div>
       `;
     } else {
@@ -656,7 +646,7 @@
 
     // TAB 2: POR CADUCAR
     document.getElementById('caducarBannerTitle').textContent =
-      `Aviso general activado: ${state.diasAviso} días antes de caducar`;
+      `Aviso: ${state.diasAviso} días`;
     document.querySelectorAll('.tb-chip[data-setdays]').forEach((b) => {
       b.classList.toggle('active', Number(b.dataset.setdays) === state.diasAviso);
     });
@@ -670,8 +660,7 @@
     if (!searchedAlerts.length) {
       caducarEl.innerHTML = `
         <div class="empty-box">
-          <h3>Todo tu piso está en regla</h3>
-          <p>Ningún producto activo vence en los próximos <strong>${state.diasAviso} días</strong>.</p>
+          <h3>Sin alertas</h3>
         </div>
       `;
     } else {
@@ -680,7 +669,7 @@
         sectionsHtml += `
           <div class="alert-section">
             <div class="alert-sec-head">
-              <h3 class="alert-sec-title"><span class="dot red"></span> Caducados aún activos en piso (${grpExpired.length})</h3>
+              <h3 class="alert-sec-title"><span class="dot red"></span> Caducados (${grpExpired.length})</h3>
             </div>
             <div class="products-grid">${grpExpired.map((i) => renderProductCard(i, 'caducar')).join('')}</div>
           </div>
@@ -690,7 +679,7 @@
         sectionsHtml += `
           <div class="alert-section">
             <div class="alert-sec-head">
-              <h3 class="alert-sec-title"><span class="dot orange"></span> Urgentes · próximos 7 días (${grpUrgent.length})</h3>
+              <h3 class="alert-sec-title"><span class="dot orange"></span> Próximos 7 días (${grpUrgent.length})</h3>
             </div>
             <div class="products-grid">${grpUrgent.map((i) => renderProductCard(i, 'caducar')).join('')}</div>
           </div>
@@ -700,7 +689,7 @@
         sectionsHtml += `
           <div class="alert-section">
             <div class="alert-sec-head">
-              <h3 class="alert-sec-title"><span class="dot amber"></span> Próximos a vencer · hasta ${state.diasAviso} días (${grpWarning.length})</h3>
+              <h3 class="alert-sec-title"><span class="dot amber"></span> Próximos ${state.diasAviso} días (${grpWarning.length})</h3>
             </div>
             <div class="products-grid">${grpWarning.map((i) => renderProductCard(i, 'caducar')).join('')}</div>
           </div>
@@ -715,15 +704,15 @@
 
     document.getElementById('inventarioKpiGrid').innerHTML = `
       <button type="button" class="kpi-card ${state.invFilter === 'all' ? 'active-filter' : ''}" data-ikpi="all">
-        <span class="kpi-label">Total histórico</span>
+        <span class="kpi-label">Total</span>
         <span class="kpi-val">${visibleItems.length}</span>
       </button>
       <button type="button" class="kpi-card kpi-valid ${state.invFilter === 'active' ? 'active-filter' : ''}" data-ikpi="active">
-        <span class="kpi-label">Activos hoy</span>
+        <span class="kpi-label">Activos</span>
         <span class="kpi-val">${activeItems.length}</span>
       </button>
       <button type="button" class="kpi-card ${state.invFilter === 'inactive' ? 'active-filter' : ''}" data-ikpi="inactive">
-        <span class="kpi-label">Inactivos / Baja</span>
+        <span class="kpi-label">Inactivos</span>
         <span class="kpi-val">${inactiveCount}</span>
       </button>
       <button type="button" class="kpi-card ${state.invFilter === 'nophoto' ? 'active-filter' : ''}" data-ikpi="nophoto">
@@ -757,8 +746,7 @@
       if (!invFiltered.length) {
         invListEl.innerHTML = `
           <div class="empty-box" style="grid-column: 1 / -1;">
-            <h3>Sin resultados en el catálogo</h3>
-            <p>Prueba con otra palabra clave o cambia el filtro superior.</p>
+            <h3>Sin resultados</h3>
           </div>
         `;
       } else {
@@ -870,6 +858,38 @@
     showToast(`Retirado de piso: ${item.nombre}`, true);
   }
 
+  async function promptExactStock(id) {
+    if (!can('stock.in') && !can('stock.out')) return;
+    const item = state.items.find((x) => x.id === id);
+    if (!item || !canAccessItem(item)) return;
+    const currentStr = item.stock !== null && item.stock !== undefined ? String(item.stock) : '';
+    const ans = window.prompt(`Stock (${item.nombre}):`, currentStr);
+    if (ans === null) return;
+    const clean = ans.trim();
+    saveUndoSnapshot();
+    if (clean === '') {
+      item.stock = null;
+      appendLog(item, 'edicion', 'Stock dejado sin conteo fijo');
+    } else {
+      const num = Math.max(0, parseInt(clean, 10) || 0);
+      if (!can('stock.out') && item.stock !== null && num < item.stock) {
+        showToast('Tu usuario solo puede incrementar existencias');
+        return;
+      }
+      item.stock = num;
+      if (num === 0 && can('stock.out')) {
+        item.activo = false;
+        appendLog(item, 'agotado', 'Stock ajustado a 0 → movido a Inactivo');
+      } else {
+        if (num > 0) item.activo = true;
+        appendLog(item, 'edicion', `Stock ajustado manualmente a ${num} pzs`);
+      }
+    }
+    await persistAll();
+    renderAll();
+    showToast(`Stock actualizado: ${item.nombre}`, true);
+  }
+
   /* -------------------- Product Form Modal (Supplier & Admin Aware) -------------------- */
   function setFormActivoUI(isActive) {
     state.formActivo = Boolean(isActive);
@@ -880,26 +900,65 @@
   function setFormPhotoUI(dataUrl) {
     state.formPhotoData = dataUrl || '';
     const img = document.getElementById('formPhotoImg');
+    const blurBg = document.getElementById('formPhotoBlurBg');
     const empty = document.getElementById('formPhotoEmpty');
     const rem = document.getElementById('btnRemoveFormPhoto');
+    const rot = document.getElementById('btnRotateFormPhoto');
     if (state.formPhotoData) {
       img.src = state.formPhotoData;
       img.style.display = 'block';
+      if (blurBg) {
+        blurBg.src = state.formPhotoData;
+        blurBg.style.display = 'block';
+      }
       empty.style.display = 'none';
-      rem.style.display = can('products.photo') ? 'inline-block' : 'none';
+      const allowP = can('products.photo');
+      rem.style.display = allowP ? 'inline-block' : 'none';
+      if (rot) rot.style.display = allowP ? 'inline-block' : 'none';
     } else {
       img.src = '';
       img.style.display = 'none';
+      if (blurBg) {
+        blurBg.src = '';
+        blurBg.style.display = 'none';
+      }
       empty.style.display = 'flex';
       rem.style.display = 'none';
+      if (rot) rot.style.display = 'none';
     }
+  }
+
+  function rotateDataUrl90(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl) { resolve(''); return; }
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalHeight || img.height;
+        canvas.height = img.naturalWidth || img.width;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -(img.naturalWidth || img.width) / 2, -(img.naturalHeight || img.height) / 2);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
   }
 
   function updateFormComputedExpiry() {
     const fecha = document.getElementById('fFecha').value;
     const preview = evaluateExpiry({ fechaCaducidad: fecha, activo: state.formActivo });
     const box = document.getElementById('fComputedState');
-    box.textContent = fecha ? `${preview.label} (${preview.relativeText})` : 'Sin Fecha';
+    const cleanWord = !fecha
+      ? 'Sin fecha'
+      : preview.code === 'expired'
+      ? 'Caducado'
+      : preview.code === 'valid'
+      ? 'Vigente'
+      : 'Por caducar';
+    box.textContent = cleanWord;
     box.style.color =
       preview.code === 'expired'
         ? '#DC2626'
@@ -950,12 +1009,12 @@
 
     const defaultSupplierName =
       state.currentUser && state.currentUser.role === 'proveedor'
-        ? state.currentUser.empresa || state.currentUser.displayName || state.currentUser.username
+        ? state.currentUser.empresa || ''
         : '';
 
     if (mode === 'new') {
       state.editingId = null;
-      title.textContent = preloadedPhoto ? 'Foto lista · Completar registro' : 'Registrar nuevo producto / lote';
+      title.textContent = 'Nuevo producto';
       document.getElementById('fId').value = nextProductId();
       document.getElementById('fNombre').value = '';
       document.getElementById('fFecha').value = '';
@@ -969,7 +1028,7 @@
       const item = state.items.find((x) => x.id === itemId);
       if (!item || !canAccessItem(item)) return;
       state.editingId = item.id;
-      title.textContent = mode === 'restock' ? `Surtir lote / caducidad · #${item.id}` : `Editar producto · #${item.id}`;
+      title.textContent = mode === 'restock' ? `Surtir #${item.id}` : `Editar #${item.id}`;
       document.getElementById('fId').value = item.id;
       document.getElementById('fNombre').value = item.nombre || '';
       document.getElementById('fFecha').value = item.fechaCaducidad || '';
@@ -1113,7 +1172,7 @@
       const btnReadonly = document.createElement('button');
       btnReadonly.type = 'button';
       btnReadonly.className = 'btn-outline-clean';
-      btnReadonly.textContent = 'Dejar en solo lectura';
+      btnReadonly.textContent = 'Solo lectura';
       btnReadonly.addEventListener('click', () => {
         value = Access.READ_ONLY_DEFAULTS();
         syncCheckboxes();
@@ -1122,7 +1181,7 @@
       const btnSupplier = document.createElement('button');
       btnSupplier.type = 'button';
       btnSupplier.className = 'btn-outline-clean';
-      btnSupplier.textContent = 'Permisos de proveedor';
+      btnSupplier.textContent = 'Proveedor';
       btnSupplier.addEventListener('click', () => {
         value = Access.ROLE_PRESETS.proveedor.permissions();
         syncCheckboxes();
@@ -1131,7 +1190,7 @@
       const btnStaff = document.createElement('button');
       btnStaff.type = 'button';
       btnStaff.className = 'btn-outline-clean';
-      btnStaff.textContent = 'Encargado de piso';
+      btnStaff.textContent = 'Encargado';
       btnStaff.addEventListener('click', () => {
         value = Access.ROLE_PRESETS.encargado.permissions();
         syncCheckboxes();
@@ -1171,11 +1230,7 @@
       root.append(fieldset);
     }
 
-    const hint = document.createElement('p');
-    hint.className = 'permission-hint';
-    hint.textContent =
-      'Los permisos relacionados se activan juntos automáticamente. Administrar usuarios y contraseñas ajenas es exclusivo del administrador.';
-    root.append(hint);
+
 
     root.readPermissions = () =>
       Object.fromEntries(Access.ALL_KEYS.map((k) => [k, Boolean(inputs.get(k)?.checked)]));
@@ -1246,7 +1301,7 @@
 
       const passInput = document.createElement('input');
       passInput.type = 'password';
-      passInput.placeholder = `Nueva contraseña para ${user.username} (mín. 4)`;
+      passInput.placeholder = 'Nueva contraseña';
 
       const passSaveBtn = document.createElement('button');
       passSaveBtn.type = 'button';
@@ -1308,7 +1363,7 @@
         enabledCheck.type = 'checkbox';
         enabledCheck.checked = user.enabled !== false;
         enabledCheck.disabled = user.role === 'admin';
-        enabledLabel.append(enabledCheck, document.createTextNode('Puede iniciar sesión'));
+        enabledLabel.append(enabledCheck, document.createTextNode('Activo'));
         details.append(enabledLabel);
 
         const empWrap = document.createElement('div');
@@ -1316,11 +1371,11 @@
         empWrap.style.margin = '6px 0 8px';
         empWrap.style.maxWidth = '320px';
         const empLbl = document.createElement('label');
-        empLbl.textContent = 'Proveedor / Empresa';
+        empLbl.textContent = 'Proveedor';
         const empInp = document.createElement('input');
         empInp.type = 'text';
         empInp.value = user.empresa || '';
-        empInp.placeholder = 'Ej. Sabritas, Gamesa, Fast Market...';
+        empInp.placeholder = '';
         empWrap.append(empLbl, empInp);
         details.append(empWrap);
 
@@ -1335,13 +1390,12 @@
         statusP.setAttribute('role', 'status');
 
         if (user.role === 'admin') {
-          statusP.textContent =
-            'El administrador principal conserva todos los permisos y no puede desactivarse.';
+          statusP.textContent = '';
         } else {
           const btnSavePerms = document.createElement('button');
           btnSavePerms.type = 'button';
           btnSavePerms.className = 'btn-navy-create';
-          btnSavePerms.textContent = `Guardar permisos de ${user.username}`;
+          btnSavePerms.textContent = 'Guardar';
           btnSavePerms.addEventListener('click', async () => {
             const nextPerms = editor.readPermissions();
             user.permissions = nextPerms;
@@ -1354,7 +1408,7 @@
             badge.className = `role-tag ${updatedBadge.cls}`;
             badge.textContent = updatedBadge.text;
             statusP.classList.remove('is-error');
-            statusP.textContent = 'Permisos actualizados y activos.';
+            statusP.textContent = 'Guardado';
 
             if (state.currentUser && state.currentUser.username === user.username) {
               state.currentUser = user;
@@ -1368,13 +1422,6 @@
 
         details.append(statusP);
         card.append(details);
-      } else {
-        const note = document.createElement('p');
-        note.className = 'permission-hint';
-        note.textContent = Access.hasAnyWrite(user)
-          ? 'Tus permisos de captura y consulta son administrados por la cuenta admin.'
-          : 'Tu cuenta está configurada en modo solo consulta.';
-        card.append(note);
       }
 
       card.append(actionsRow, passBox);
@@ -1466,7 +1513,7 @@
     }
 
     statusEl.classList.remove('is-error');
-    statusEl.textContent = `Usuario "${rawUser}" creado con los permisos seleccionados.`;
+    statusEl.textContent = 'Usuario creado';
     renderSettingsUsers();
     showToast(`Usuario @${rawUser} creado`);
   }
@@ -1497,16 +1544,21 @@
     return canvas.toDataURL('image/jpeg', quality);
   }
 
-  function processFileToDataUrl(file) {
+  async function processFileToDataUrl(file) {
+    if (!file) throw new Error('Sin archivo');
+    if (typeof window.createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        const out = compressImageElement(bmp, 1280, 0.84);
+        if (typeof bmp.close === 'function') bmp.close();
+        if (out) return out;
+      } catch (_) {}
+    }
     return new Promise((resolve, reject) => {
-      if (!file) {
-        reject(new Error('Sin archivo'));
-        return;
-      }
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
-        img.onload = () => resolve(compressImageElement(img, 1280, 0.82));
+        img.onload = () => resolve(compressImageElement(img, 1280, 0.84));
         img.onerror = () => reject(new Error('Imagen no válida'));
         img.src = reader.result;
       };
@@ -1600,8 +1652,50 @@
 
   function captureLiveFrame() {
     const video = document.getElementById('liveCamVideo');
-    if (!video.videoWidth) return;
-    const dataUrl = compressImageElement(video, 1280, 0.84);
+    if (!video.videoWidth || !video.videoHeight) return;
+
+    // Crop accurately to what the user framed inside #camFrameGuide on screen
+    let dataUrl = '';
+    const guide = document.getElementById('camFrameGuide');
+    const vRect = video.getBoundingClientRect();
+    const gRect = guide ? guide.getBoundingClientRect() : null;
+
+    if (gRect && vRect.width > 0 && vRect.height > 0 && gRect.width > 0 && gRect.height > 0) {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const scale = Math.max(vRect.width / vw, vRect.height / vh);
+      const renderedW = vw * scale;
+      const renderedH = vh * scale;
+      const offsetX = (renderedW - vRect.width) / 2;
+      const offsetY = (renderedH - vRect.height) / 2;
+
+      const relX = (gRect.left - vRect.left) + offsetX;
+      const relY = (gRect.top - vRect.top) + offsetY;
+
+      const sx = Math.max(0, Math.round(relX / scale));
+      const sy = Math.max(0, Math.round(relY / scale));
+      const sw = Math.min(vw - sx, Math.round(gRect.width / scale));
+      const sh = Math.min(vh - sy, Math.round(gRect.height / scale));
+
+      if (sw > 60 && sh > 60) {
+        const maxDim = 1280;
+        let tw = sw;
+        let th = sh;
+        if (sw > maxDim || sh > maxDim) {
+          if (sw >= sh) { tw = maxDim; th = Math.round((sh / sw) * maxDim); }
+          else { th = maxDim; tw = Math.round((sw / sh) * maxDim); }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = tw;
+        canvas.height = th;
+        canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, tw, th);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      }
+    }
+
+    if (!dataUrl) {
+      dataUrl = compressImageElement(video, 1280, 0.84);
+    }
     if (!dataUrl) return;
     state.camCapturedData = dataUrl;
 
@@ -1668,24 +1762,24 @@
       ${imgHtml}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="data-action-card">
-          <span class="kpi-label">Estado en tienda</span>
-          <strong>${item.activo ? 'Activo (En piso)' : 'Inactivo / Agotado'}</strong>
+          <span class="kpi-label">Estado</span>
+          <strong>${item.activo ? 'Activo' : 'Inactivo'}</strong>
         </div>
         <div class="data-action-card">
-          <span class="kpi-label">Stock registrado</span>
-          <strong>${item.stock !== null && item.stock !== undefined ? item.stock + ' unidades' : 'En piso (sin conteo)'}</strong>
+          <span class="kpi-label">Stock</span>
+          <strong>${item.stock !== null && item.stock !== undefined ? item.stock : '—'}</strong>
         </div>
         <div class="data-action-card">
-          <span class="kpi-label">Fecha de caducidad</span>
+          <span class="kpi-label">Caducidad</span>
           <strong>${escapeHtml(formatDateHuman(item.fechaCaducidad))}</strong>
         </div>
         <div class="data-action-card">
-          <span class="kpi-label">Proveedor / Marca</span>
-          <strong>${escapeHtml(item.proveedor || 'General Fast Market')}</strong>
+          <span class="kpi-label">Proveedor</span>
+          <strong>${escapeHtml(item.proveedor || '—')}</strong>
         </div>
       </div>
       <div>
-        <h4 style="margin:4px 0 8px;font-size:0.86rem;">Diagnóstico: ${escapeHtml(exp.label)} (${escapeHtml(exp.relativeText)})</h4>
+        <h4 style="margin:4px 0 8px;font-size:0.86rem;">Historial</h4>
         <div class="log-list">${logsHtml || '<span class="log-detail">Sin movimientos</span>'}</div>
       </div>
     `;
@@ -2026,10 +2120,75 @@
       state.activosFilter = card.dataset.akpi;
       renderAll();
     });
-    document.getElementById('activosSortSelect').addEventListener('change', (e) => {
-      state.activosSort = e.target.value;
+    const SORT_CATALOG = {
+      activos: {
+        title: 'Ordenar',
+        options: [
+          { value: 'fefo', label: 'Caducidad', short: 'Caducidad' },
+          { value: 'stock_asc', label: 'Stock', short: 'Stock' },
+          { value: 'name_asc', label: 'Nombre (A-Z)', short: 'A-Z' },
+          { value: 'id_desc', label: 'Recientes', short: 'Recientes' }
+        ]
+      },
+      inventario: {
+        title: 'Ordenar',
+        options: [
+          { value: 'id_asc', label: 'ID (1 → N)', short: 'ID' },
+          { value: 'id_desc', label: 'Recientes', short: 'Recientes' },
+          { value: 'name_asc', label: 'Nombre (A-Z)', short: 'A-Z' },
+          { value: 'fefo', label: 'Caducidad', short: 'Caducidad' }
+        ]
+      }
+    };
+
+    let currentSortTarget = 'activos';
+
+    function updateSortLabels() {
+      const aOpt = SORT_CATALOG.activos.options.find((o) => o.value === state.activosSort) || SORT_CATALOG.activos.options[0];
+      const iOpt = SORT_CATALOG.inventario.options.find((o) => o.value === state.invSort) || SORT_CATALOG.inventario.options[0];
+      document.getElementById('activosSortLabel').textContent = aOpt.short;
+      document.getElementById('invSortLabel').textContent = iOpt.short;
+    }
+
+    function openSortSheet(target) {
+      currentSortTarget = target;
+      const cfg = SORT_CATALOG[target];
+      const activeVal = target === 'activos' ? state.activosSort : state.invSort;
+      document.getElementById('sortModalTitle').textContent = cfg.title;
+      const listEl = document.getElementById('sortOptionsList');
+      listEl.innerHTML = cfg.options
+        .map((opt) => {
+          const sel = opt.value === activeVal;
+          return `
+            <button type="button" class="sort-option-item ${sel ? 'selected' : ''}" data-sortval="${opt.value}">
+              <span>${escapeHtml(opt.label)}</span>
+              <span class="sort-option-check">✓</span>
+            </button>
+          `;
+        })
+        .join('');
+      document.getElementById('sortModal').classList.add('open');
+      syncModalBodyClass();
+    }
+
+    document.getElementById('btnActivosSort').addEventListener('click', () => openSortSheet('activos'));
+    document.getElementById('btnInvSort').addEventListener('click', () => openSortSheet('inventario'));
+    document.getElementById('btnCloseSortModal').addEventListener('click', () => {
+      document.getElementById('sortModal').classList.remove('open');
+      syncModalBodyClass();
+    });
+    document.getElementById('sortOptionsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sortval]');
+      if (!btn) return;
+      const val = btn.dataset.sortval;
+      if (currentSortTarget === 'activos') state.activosSort = val;
+      else state.invSort = val;
+      updateSortLabels();
+      document.getElementById('sortModal').classList.remove('open');
+      syncModalBodyClass();
       renderAll();
     });
+    updateSortLabels();
 
     document.getElementById('invFilterChips').addEventListener('click', (e) => {
       const chip = e.target.closest('[data-if]');
@@ -2041,10 +2200,6 @@
       const card = e.target.closest('[data-ikpi]');
       if (!card) return;
       state.invFilter = card.dataset.ikpi;
-      renderAll();
-    });
-    document.getElementById('invSortSelect').addEventListener('change', (e) => {
-      state.invSort = e.target.value;
       renderAll();
     });
 
@@ -2071,6 +2226,7 @@
       const action = actEl.dataset.action;
 
       if (action === 'inc') adjustStock(id, 1);
+      else if (action === 'set-stock') promptExactStock(id);
       else if (action === 'dec') adjustStock(id, -1);
       else if (action === 'merma') retirarPorMerma(id);
       else if (action === 'edit') openProductModal('edit', id);
@@ -2124,7 +2280,7 @@
       if (match) {
         state.duplicateCandidateId = match.id;
         document.getElementById('dupBannerText').textContent =
-          `Ya existe "${match.nombre}" (#${match.id}) en catálogo.`;
+          `Ya existe #${match.id} ${match.nombre}`;
         banner.classList.add('visible');
       } else {
         banner.classList.remove('visible');
@@ -2152,6 +2308,11 @@
 
     // Photo Controls
     document.getElementById('btnRemoveFormPhoto').addEventListener('click', () => setFormPhotoUI(''));
+    document.getElementById('btnRotateFormPhoto').addEventListener('click', async () => {
+      if (!state.formPhotoData) return;
+      const rotated = await rotateDataUrl90(state.formPhotoData);
+      setFormPhotoUI(rotated);
+    });
     document.getElementById('btnOpenLiveCamFromForm').addEventListener('click', () => startLiveCamera('form'));
     document.getElementById('btnTriggerNativeCam').addEventListener('click', () => {
       state.camTargetMode = 'form';
@@ -2202,13 +2363,13 @@
       if (state.camAspect === '16:10') {
         state.camAspect = '4:3';
         guide.classList.add('ratio-4-3');
-        e.currentTarget.textContent = 'Encuadre: Producto 4:3';
-        hint.textContent = 'Encuadra el producto individual';
+        e.currentTarget.textContent = '4:3';
+        if (hint) hint.textContent = '';
       } else {
         state.camAspect = '16:10';
         guide.classList.remove('ratio-4-3');
-        e.currentTarget.textContent = 'Encuadre: Grupo 16:9';
-        hint.textContent = 'Encuadra el grupo o lote en el estante';
+        e.currentTarget.textContent = '16:9';
+        if (hint) hint.textContent = '';
       }
     });
     document.getElementById('btnFallbackNativeFromModal').addEventListener('click', () => {
@@ -2316,11 +2477,40 @@
     // Undo
     document.getElementById('btnToastUndo').addEventListener('click', performUndo);
 
+    function syncModalBodyClass() {
+      const anyOpen = Boolean(document.querySelector('.modal-backdrop.open, .camera-modal.open, .lightbox.open'));
+      document.body.classList.toggle('any-modal-open', anyOpen);
+    }
+
+    // Observe modal open state changes automatically so FABs never bleed over or clutter
+    const modalObserver = new MutationObserver(syncModalBodyClass);
+    ['productModal', 'usersModal', 'thresholdModal', 'dataModal', 'detailModal', 'sortModal', 'liveCameraModal', 'photoLightbox'].forEach((mid) => {
+      const el = document.getElementById(mid);
+      if (el) modalObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+
+    // Smart auto-hide FABs when scrolling down to inspect bottom cards; show on scroll up or top
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+      const currY = window.scrollY;
+      const fab = document.getElementById('mobileFabCluster');
+      if (!fab) return;
+      if (currY > 110 && currY - lastScrollY > 10) {
+        fab.classList.add('fab-hidden');
+      } else if (lastScrollY - currY > 8 || currY <= 80) {
+        fab.classList.remove('fab-hidden');
+      }
+      lastScrollY = currY;
+    }, { passive: true });
+
     // Backdrop click close
-    ['productModal', 'usersModal', 'thresholdModal', 'dataModal', 'detailModal'].forEach((mid) => {
+    ['productModal', 'usersModal', 'thresholdModal', 'dataModal', 'detailModal', 'sortModal'].forEach((mid) => {
       const el = document.getElementById(mid);
       el.addEventListener('click', (e) => {
-        if (e.target === el) el.classList.remove('open');
+        if (e.target === el) {
+          el.classList.remove('open');
+          syncModalBodyClass();
+        }
       });
     });
   }

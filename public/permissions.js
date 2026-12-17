@@ -1,39 +1,39 @@
-/* Inventario Fast Market - Sistema de Usuarios y Permisos Granulares (Estilo Control Operativo) */
+/* Inventario Fast Market - Usuarios y Permisos */
 (function () {
   'use strict';
 
   const PERMISSION_GROUPS = [
     {
-      title: 'Qué puede consultar',
+      title: 'Consultar',
       items: [
-        ['activos.view', 'Productos activos en existencia (Activos)'],
-        ['caducar.view', 'Próximos a caducar y alertas de vencimiento'],
-        ['inventario.view', 'Catálogo completo e historial (Inventario)'],
-        ['bitacora.view', 'Historial de movimientos de los productos visibles']
+        ['activos.view', 'Activos'],
+        ['caducar.view', 'Por caducar'],
+        ['inventario.view', 'Inventario'],
+        ['bitacora.view', 'Bitácora']
       ]
     },
     {
-      title: 'Qué puede modificar',
+      title: 'Modificar',
       items: [
-        ['products.create', 'Registrar nuevos productos y lotes'],
-        ['products.edit', 'Editar datos generales, código y proveedor'],
-        ['expiry.edit', 'Cambiar fechas de caducidad'],
-        ['products.photo', 'Tomar fotografías con cámara o subir de galería'],
-        ['stock.in', 'Capturar entradas y surtir (+ Stock / + Lote)'],
-        ['stock.out', 'Descontar salidas o ventas (− Stock)'],
-        ['merma.retire', 'Retirar productos por caducidad o merma'],
-        ['products.delete', 'Eliminar productos del catálogo'],
-        ['threshold.edit', 'Cambiar días de aviso general antes de caducar'],
-        ['scope.own_supplier', 'Vista aislada de proveedor (solo sus entregas)']
+        ['products.create', 'Crear productos'],
+        ['products.edit', 'Editar productos'],
+        ['expiry.edit', 'Editar caducidad'],
+        ['products.photo', 'Tomar fotos'],
+        ['stock.in', 'Sumar stock'],
+        ['stock.out', 'Restar stock'],
+        ['merma.retire', 'Retirar merma'],
+        ['products.delete', 'Eliminar productos'],
+        ['threshold.edit', 'Cambiar días de aviso'],
+        ['scope.own_supplier', 'Solo sus productos']
       ]
     },
     {
-      title: 'Fotografías, Excel y respaldos',
+      title: 'Fotos y archivos',
       items: [
-        ['photos.view', 'Consultar fotografías y abrir vista ampliada (Ver)'],
-        ['data.export', 'Descargar los datos que puede consultar (Excel CSV / JSON)'],
-        ['excel.read', 'Leer e importar hojas de Excel (.xlsx / .csv)'],
-        ['data.import', 'Restaurar un respaldo completo (.json)']
+        ['photos.view', 'Ampliar fotos'],
+        ['data.export', 'Exportar Excel / JSON'],
+        ['excel.read', 'Importar Excel'],
+        ['data.import', 'Restaurar respaldo']
       ]
     }
   ];
@@ -64,15 +64,15 @@
 
   const ROLE_PRESETS = {
     admin: {
-      label: 'Administrador principal',
+      label: 'Admin',
       badgeClass: 'role-admin',
-      description: 'Control total del sistema, usuarios, proveedores, respaldos y configuración.',
+      description: '',
       permissions: () => Object.fromEntries(ALL_KEYS.map((k) => [k, true]))
     },
     proveedor: {
       label: 'Proveedor',
       badgeClass: 'role-supplier',
-      description: 'Registra productos, toma fotos en anaquel, captura fechas de caducidad y surte entradas.',
+      description: '',
       permissions: () => ({
         'activos.view': true,
         'caducar.view': true,
@@ -95,9 +95,9 @@
       })
     },
     encargado: {
-      label: 'Encargado de tienda',
+      label: 'Encargado',
       badgeClass: 'role-staff',
-      description: 'Opera entradas, salidas, fotos, fechas de caducidad, retiro de merma y exportación Excel.',
+      description: '',
       permissions: () => ({
         'activos.view': true,
         'caducar.view': true,
@@ -120,9 +120,9 @@
       })
     },
     lectura: {
-      label: 'Solo lectura',
+      label: 'Lectura',
       badgeClass: 'role-readonly',
-      description: 'Consulta existencias y próximos a caducar sin modificar inventario.',
+      description: '',
       permissions: READ_ONLY_DEFAULTS
     }
   };
@@ -176,14 +176,14 @@
 
   function describeAccessBadge(account) {
     if (!account) return { text: 'Sin sesión', cls: 'role-readonly' };
-    if (account.role === 'admin') return { text: 'Administrador principal', cls: 'role-admin' };
-    if (account.enabled === false) return { text: 'Acceso desactivado', cls: 'role-disabled' };
+    if (account.role === 'admin') return { text: 'Admin', cls: 'role-admin' };
+    if (account.enabled === false) return { text: 'Inactivo', cls: 'role-disabled' };
     const p = effectivePermissions(account);
     if (!hasAnyWrite(p)) return { text: 'Solo lectura', cls: 'role-readonly' };
     if (account.role === 'proveedor' || (!p['stock.out'] && !p['merma.retire'] && (p['products.create'] || p['stock.in']))) {
       return { text: 'Proveedor', cls: 'role-supplier' };
     }
-    return { text: 'Personalizado', cls: 'role-staff' };
+    return { text: 'Encargado', cls: 'role-staff' };
   }
 
   function togglePermissionWithDeps(currentPerms, key, checked) {
@@ -251,7 +251,7 @@
       {
         username: 'admin',
         displayName: 'admin',
-        empresa: 'Fast Market',
+        empresa: '',
         role: 'admin',
         enabled: true,
         salt: s1,
@@ -262,7 +262,7 @@
       {
         username: 'proveedor',
         displayName: 'proveedor',
-        empresa: 'Proveedor Externo',
+        empresa: '',
         role: 'proveedor',
         enabled: true,
         salt: s2,
@@ -273,7 +273,7 @@
       {
         username: 'encargado',
         displayName: 'encargado',
-        empresa: 'Fast Market',
+        empresa: '',
         role: 'encargado',
         enabled: true,
         salt: s3,

@@ -1,5 +1,5 @@
 // Catálogo inicial migrado desde AppSheet - Inventario Fast Market (73 productos, 60 fotos)
-window.FASTMARKET_SEED_VERSION = '2026.12.17-v1';
+window.FASTMARKET_SEED_VERSION = '2026.12.17-v6';
 window.FASTMARKET_SEED_DATA = [
   {
     "id": 1,
@@ -14,7 +14,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Stock 1 · Cad. 2026-12-27)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -31,7 +31,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-11)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -48,7 +48,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-11-19)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -65,7 +65,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Stock 2 · Cad. 2027-02-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -82,7 +82,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Stock 1 · Cad. 2026-11-04)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -99,7 +99,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Stock 3 · Cad. 2026-12-14)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -116,7 +116,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-07)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -133,7 +133,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-11)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -150,7 +150,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2027-01-05)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -167,7 +167,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2026-12-25)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -184,7 +184,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-08)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -201,7 +201,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-22)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -218,7 +218,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-08)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -235,7 +235,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-10)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -252,7 +252,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-10)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -269,7 +269,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-10)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -286,7 +286,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-13)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -303,7 +303,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-03)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -320,7 +320,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -337,7 +337,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-11-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -354,7 +354,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-28)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -371,7 +371,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -388,7 +388,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-11-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -405,7 +405,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-13)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -422,7 +422,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-03-17)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -439,7 +439,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-11-12)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -456,7 +456,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-14)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -473,7 +473,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -490,7 +490,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-11-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -507,7 +507,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-07)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -524,7 +524,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-20)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -541,7 +541,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2026-12-10)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -558,7 +558,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-21)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -575,7 +575,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-03-03)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -592,7 +592,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-18)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -609,7 +609,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2026-10-28)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -626,7 +626,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -643,7 +643,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2027-08-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -660,7 +660,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-09-30)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -677,7 +677,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-01-03)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -694,7 +694,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-21)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -711,7 +711,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-10-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -728,7 +728,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-08)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -745,7 +745,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2026-12-22)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -762,7 +762,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-03-10)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -779,7 +779,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-24)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -796,7 +796,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Stock 4 · Cad. 2026-11-19)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -813,7 +813,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Stock 6 · Cad. 2027-02-24)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -830,7 +830,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-03-24)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -847,7 +847,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Stock 1 · Cad. 2026-11-26)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -864,7 +864,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-04-18)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -881,7 +881,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-19)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -898,7 +898,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-04-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -915,7 +915,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-13)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -932,7 +932,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-20)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -949,7 +949,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Stock 1 · Cad. 2027-01-17)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -966,7 +966,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-03-24)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -983,7 +983,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2026-12-02)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1000,7 +1000,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-27)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1017,7 +1017,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-27)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1034,7 +1034,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-29)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1051,7 +1051,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-07-18)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1068,7 +1068,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-09-28)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1085,7 +1085,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-07-27)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1102,7 +1102,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Inactivo · Cad. 2027-01-31)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1119,7 +1119,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-01)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1136,7 +1136,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-30)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1153,7 +1153,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-05-04)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1170,7 +1170,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-08-23)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1187,7 +1187,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-28)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1204,7 +1204,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-06-06)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1221,7 +1221,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-28)"
+        "detalle": "Registro inicial"
       }
     ]
   },
@@ -1238,7 +1238,7 @@ window.FASTMARKET_SEED_DATA = [
       {
         "fecha": "2026-12-17T08:00:00.000Z",
         "tipo": "migracion",
-        "detalle": "Migrado desde AppSheet (Activo · Cad. 2027-02-18)"
+        "detalle": "Registro inicial"
       }
     ]
   }

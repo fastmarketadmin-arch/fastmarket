@@ -1895,3 +1895,249 @@ button { cursor: pointer; }
   border: 1px solid #CBD5E1;
   font-size: 0.85rem;
 }
+
+
+/* ==================== V5: CORRECCIONES MÓVILES DE FORMULARIO, FOTOS, ORDENAMIENTO Y FABS ==================== */
+
+/* 1. Inputs & Form Grids: cero desborde horizontal en Android / iOS */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.field,
+.clean-mf {
+  min-width: 0;
+  width: 100%;
+}
+
+.input-ctrl,
+input[type="date"].input-ctrl {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+input[type="date"].input-ctrl {
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 40px;
+}
+
+/* Quick date chips en tira horizontal limpia (1 sola fila sin brincar) */
+.quick-dates {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+  padding-bottom: 2px;
+  margin-top: 4px;
+}
+.quick-dates::-webkit-scrollbar {
+  display: none;
+}
+.qd-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* 2. Vista previa de foto limpia (sin barras negras duras + botón Girar 90°) */
+.photo-preview-stage {
+  height: 205px;
+  background: linear-gradient(145deg, #EEF3F0 0%, #E2ECE7 100%);
+  border: 1px solid var(--border);
+}
+
+.photo-preview-stage .photo-blur-bg {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  object-fit: cover;
+  filter: blur(18px) brightness(0.92) saturate(1.1);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.photo-preview-stage #formPhotoImg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+.photo-rotate-btn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.photo-remove-btn {
+  z-index: 2;
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* 3. Selector de ordenamiento propio (adiós al popup gigante oscuro de Android) */
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.toolbar-row .chips-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sort-trigger-btn {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.sort-trigger-btn:active {
+  transform: scale(0.97);
+}
+
+.modal-sheet.modal-compact {
+  max-width: 420px;
+}
+
+.sort-option-item {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.sort-option-item.selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.sort-option-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: transparent;
+}
+
+.sort-option-item.selected .sort-option-check {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #FFFFFF;
+}
+
+/* 4. FABs inteligentes (se ocultan al abrir modales y al hacer scroll hacia abajo para no tapar Editar/+Lote) */
+.fab-cluster {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.fab-cluster.fab-hidden,
+body.any-modal-open .fab-cluster {
+  transform: translateY(130px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 5. Barra de vida útil equilibrada y contador "Sin conteo" tocable */
+.life-track {
+  height: 3px;
+  background: #EDF2EF;
+}
+
+.step-val {
+  cursor: pointer;
+}
+
+.step-val.uncounted {
+  color: var(--brand-dark);
+  background: #F4FBF9;
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+
+/* 6. Refinamiento móvil de buscador, tarjetas inactivas y navegación inferior */
+@media (max-width: 640px) {
+  .search-input {
+    font-size: 0.87rem;
+    padding: 0 36px 0 36px;
+    height: 42px;
+  }
+
+  .p-actions {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .b-nav-btn {
+    padding: 7px 4px 6px;
+  }
+
+  .b-nav-badge {
+    top: 2px;
+    right: calc(50% - 31px);
+    min-width: 17px;
+    height: 16px;
+    font-size: 0.63rem;
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+
+  .main-container {
+    padding-bottom: 185px;
+  }
+}
+
+@media (max-width: 390px) {
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
