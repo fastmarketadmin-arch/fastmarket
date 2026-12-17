@@ -9,10 +9,10 @@
   --text-muted: #52665E;
   --text-light: #7A8E86;
 
-  --brand: #0F766E;
-  --brand-dark: #115E59;
-  --brand-light: #CCFBF1;
-  --brand-soft: #F0FDFA;
+  --brand: #4E8452;
+  --brand-dark: #38663C;
+  --brand-light: #DCEEE0;
+  --brand-soft: #EEF6EF;
 
   --expired: #DC2626;
   --expired-bg: #FEF2F2;
@@ -2140,4 +2140,209 @@ body.any-modal-open .fab-cluster {
   .form-grid-2 {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ==================== V7: IDENTIDAD FAST MARKET (LOGO CARRITO VERDE) + CÁMARA INSTANTÁNEA ==================== */
+
+/* Visually accessible offscreen file input so iOS Safari & Android Chrome never ignore .click() */
+.sr-file-input {
+  position: fixed;
+  top: -200px;
+  left: -200px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Header with Fast Market Cart Card + visible title on mobile */
+.brand-logo-card {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid #E2ECE4;
+  box-shadow: 0 2px 8px rgba(56, 102, 60, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.brand-logo-card .brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.auth-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2ECE4;
+  padding: 6px;
+  object-fit: contain;
+  box-shadow: 0 4px 14px rgba(56, 102, 60, 0.16);
+}
+
+.auth-screen {
+  background: linear-gradient(150deg, #274B2B 0%, #4E8452 52%, #356039 100%);
+}
+
+.brand-title {
+  color: #2B4C2E;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.brand-sub {
+  font-size: 0.72rem;
+  color: #5C7261;
+}
+
+@media (max-width: 640px) {
+  /* Keep Fast Market title + subtitle visible next to the cart logo on mobile! */
+  .brand-titles {
+    display: flex !important;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .topbar-inner {
+    padding: 9px 12px;
+    gap: 6px;
+  }
+  .topbar-actions {
+    gap: 5px;
+  }
+  .pill-btn,
+  .user-pill-btn {
+    padding: 6px 9px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
+  #activeUserLabel {
+    max-width: 72px;
+  }
+}
+
+/* Search bar with integrated instant Camera icon on the right */
+.search-input {
+  padding: 0 76px 0 40px;
+  border-radius: 14px;
+}
+
+.search-clear {
+  right: 44px;
+}
+
+.search-cam-btn {
+  position: absolute;
+  right: 7px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.search-cam-btn:hover {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.search-cam-btn:active {
+  transform: scale(0.92);
+}
+
+/* Tinted KPI Borders matching the approved design */
+.kpi-card[data-akpi="all"],
+.kpi-card[data-ikpi="all"] {
+  border-color: #88B88C;
+}
+
+.kpi-card.kpi-valid {
+  border-color: #9ED3A6;
+}
+
+.kpi-card.kpi-danger,
+.kpi-card.kpi-warn {
+  border-color: #F3B1B1;
+}
+.kpi-card.kpi-danger .kpi-label,
+.kpi-card.kpi-warn .kpi-label {
+  color: #B91C1C;
+}
+
+/* Unified Split Pill Floating Bar: [📷 Foto | + Nuevo] */
+.fab-cluster {
+  right: 14px;
+  bottom: calc(74px + var(--safe-bottom));
+}
+
+.fab-split-pill {
+  display: inline-flex;
+  align-items: stretch;
+  height: 50px;
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(15, 31, 20, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.fab-split-pill .fab-camera {
+  width: auto !important;
+  height: 100% !important;
+  padding: 0 16px 0 18px !important;
+  border-radius: 0 !important;
+  background: #0F172A;
+  color: #FFFFFF;
+  font-size: 0.86rem !important;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: none;
+}
+
+.fab-split-pill .fab-camera svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.fab-split-pill .fab-add {
+  height: 100% !important;
+  padding: 0 20px 0 16px !important;
+  border-radius: 0 !important;
+  background: var(--brand);
+  color: #FFFFFF;
+  font-size: 0.88rem !important;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.fab-split-pill .fab-camera:active,
+.fab-split-pill .fab-add:active {
+  filter: brightness(1.12);
+}
+
+/* Active accent buttons harmonized with green brand */
+.mini-btn.accent {
+  background: var(--brand-soft);
+  border-color: #B6DBB9;
+  color: var(--brand-dark);
 }

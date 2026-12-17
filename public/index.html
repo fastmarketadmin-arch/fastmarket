@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./brand/app-icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./brand/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#0F766E">
+  <meta name="theme-color" content="#4E8452">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fast Market">
@@ -28,7 +28,7 @@
   <div class="auth-screen" id="authScreen" aria-hidden="false">
     <div class="auth-card">
       <div class="auth-header">
-        <img src="./brand/app-icon-192.png" alt="Fast Market" class="auth-logo">
+        <img src="./brand/fast-market-logo.png" alt="Fast Market" class="auth-logo">
         <div>
           <h1>Inventario Fast Market</h1>
         </div>
@@ -69,9 +69,11 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-wrap">
-        <img src="./brand/app-icon-192.png" alt="Fast Market" class="brand-logo">
+        <div class="brand-logo-card">
+          <img src="./brand/fast-market-logo.png" alt="Fast Market" class="brand-logo">
+        </div>
         <div class="brand-titles">
-          <h1 class="brand-title">Inventario Fast Market</h1>
+          <h1 class="brand-title">Fast Market</h1>
           <p class="brand-sub" id="headerSubStats"></p>
         </div>
       </div>
@@ -86,8 +88,7 @@
         </button>
         <button type="button" class="user-pill-btn" id="btnOpenUsersModal" title="Usuarios">
           <span class="role-dot role-admin" id="activeRoleDot"></span>
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span id="activeUserLabel">Usuarios</span>
+          <span id="activeUserLabel">admin</span>
         </button>
       </div>
     </div>
@@ -126,6 +127,9 @@
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input type="search" id="searchInput" class="search-input" placeholder="Buscar..." autocomplete="off">
       <button type="button" id="btnClearSearch" class="search-clear" aria-label="Limpiar">✕</button>
+      <button type="button" id="btnSearchCamera" class="search-cam-btn" title="Tomar foto y registrar" aria-label="Tomar foto">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
     </div>
   </section>
 
@@ -146,7 +150,7 @@
           <button type="button" class="chip" data-af="nophoto">Sin foto</button>
         </div>
         <button type="button" id="btnActivosSort" class="sort-trigger-btn" aria-label="Ordenar">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="6" x2="14" y2="6"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="18" x2="8" y2="18"/><polyline points="15 15 18 18 21 15"/><line x1="18" y1="9" x2="18" y2="18"/></svg>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 15l-3 3-3-3"/><path d="M4 18V6"/><path d="M17 9l3-3 3 3"/><path d="M20 6v12"/></svg>
           <span id="activosSortLabel">Caducidad</span>
         </button>
       </div>
@@ -180,7 +184,7 @@
           <button type="button" class="chip" data-if="bitacora" id="chipBitacora">Bitácora</button>
         </div>
         <button type="button" id="btnInvSort" class="sort-trigger-btn" aria-label="Ordenar">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="6" x2="14" y2="6"/><line x1="4" y1="12" x2="11" y2="12"/><line x1="4" y1="18" x2="8" y2="18"/><polyline points="15 15 18 18 21 15"/><line x1="18" y1="9" x2="18" y2="18"/></svg>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 15l-3 3-3-3"/><path d="M4 18V6"/><path d="M17 9l3-3 3 3"/><path d="M20 6v12"/></svg>
           <span id="invSortLabel">ID</span>
         </button>
       </div>
@@ -189,16 +193,18 @@
     </section>
   </main>
 
-  <!-- Mobile Floating Buttons -->
+  <!-- Mobile Unified Split Pill Floating Bar: [📷 Foto | + Nuevo] -->
   <div class="fab-cluster" id="mobileFabCluster">
-    <button type="button" class="fab-camera" id="btnFabPhotoAdd" title="Foto">
-      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      <span>Foto</span>
-    </button>
-    <button type="button" class="fab-add" id="btnFabAdd">
-      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      <span>Nuevo</span>
-    </button>
+    <div class="fab-split-pill">
+      <button type="button" class="fab-camera" id="btnFabPhotoAdd" title="Tomar foto y registrar">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>Foto</span>
+      </button>
+      <button type="button" class="fab-add" id="btnFabAdd" title="Nuevo producto">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Nuevo</span>
+      </button>
+    </div>
   </div>
 
   <!-- Mobile Bottom Nav -->
@@ -240,21 +246,21 @@
             <button type="button" class="photo-remove-btn" id="btnRemoveFormPhoto" style="display:none;">✕ Quitar</button>
           </div>
           <div class="photo-btn-grid" id="formPhotoButtons">
-            <button type="button" class="cam-opt-btn primary-cam" id="btnOpenLiveCamFromForm">
+            <button type="button" class="cam-opt-btn primary-cam" id="btnTriggerNativeCam">
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              <span>Cámara</span>
+              <span>Tomar foto</span>
             </button>
-            <button type="button" class="cam-opt-btn" id="btnTriggerNativeCam">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-              <span>Cámara cel</span>
+            <button type="button" class="cam-opt-btn" id="btnOpenLiveCamFromForm">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Visor web</span>
             </button>
             <button type="button" class="cam-opt-btn" id="btnTriggerGallery">
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               <span>Galería</span>
             </button>
           </div>
-          <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;">
-          <input type="file" id="galleryFileInput" accept="image/*" style="display:none;">
+          <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" class="sr-file-input">
+          <input type="file" id="galleryFileInput" accept="image/*" class="sr-file-input">
         </div>
 
         <div class="field">

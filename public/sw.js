@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './vendor/read-excel-file.min.js',
   './brand/app-icon-192.png',
+  './brand/fast-market-logo.png',
   './brand/favicon-64.png'
 ];
 

@@ -223,6 +223,8 @@
     document.getElementById('btnFabAdd').style.display = canCreate ? 'inline-flex' : 'none';
     document.getElementById('btnDesktopPhotoAdd').style.display = canCreate && canPhoto ? 'inline-flex' : 'none';
     document.getElementById('btnFabPhotoAdd').style.display = canCreate && canPhoto ? 'inline-flex' : 'none';
+    document.getElementById('btnSearchCamera').style.display = canCreate && canPhoto ? 'inline-flex' : 'none';
+    document.getElementById('mobileFabCluster').style.display = (canCreate || canPhoto) ? '' : 'none';
 
     // Threshold & Data buttons
     document.getElementById('btnOpenThreshold').style.display = can('threshold.edit') ? 'inline-flex' : 'none';
@@ -581,7 +583,7 @@
     const noPhotoActiveCount = activeItems.filter((i) => !i.foto).length;
 
     document.getElementById('headerSubStats').textContent =
-      `${activeItems.length} activos · ${alertItems.length} por caducar`;
+      `Inventario · ${activeItems.length} activos`;
     document.getElementById('thresholdPillLabel').textContent = `${state.diasAviso}d`;
 
     ['dBadgeActivos', 'mBadgeActivos'].forEach((id) => {
@@ -1578,9 +1580,30 @@
     torchBtn.classList.remove('torch-on');
   }
 
+  function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
+  }
+
+  function triggerInstantCamera(targetMode = 'new_with_photo') {
+    if (!can('products.photo')) {
+      showToast('Sin permiso para capturar fotos');
+      return;
+    }
+    state.camTargetMode = targetMode;
+    if (isMobileDevice()) {
+      // Synchronous click inside user tap gesture guarantees Android & iOS launch native camera
+      const inp = document.getElementById('nativeCameraInput');
+      inp.value = '';
+      inp.click();
+      return;
+    }
+    startLiveCamera(targetMode);
+  }
+
   async function startLiveCamera(targetMode = 'form') {
     if (!can('products.photo')) {
-      showToast('Tu usuario no tiene permiso para capturar fotos');
+      showToast('Sin permiso para capturar fotos');
       return;
     }
     state.camTargetMode = targetMode;
@@ -1598,7 +1621,9 @@
     document.getElementById('camConfirmControls').style.display = 'none';
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      document.getElementById('nativeCameraInput').click();
+      const inp = document.getElementById('nativeCameraInput');
+      inp.value = '';
+      inp.click();
       return;
     }
 
@@ -1606,14 +1631,19 @@
     modal.classList.add('open');
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: { ideal: state.camFacing },
-          width: { ideal: 1600 },
-          height: { ideal: 1200 }
-        }
-      });
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: state.camFacing },
+            width: { ideal: 1280 },
+            height: { ideal: 960 }
+          }
+        });
+      } catch (_) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      }
       state.camStream = stream;
       video.srcObject = stream;
       await video.play().catch(() => {});
@@ -1626,9 +1656,12 @@
         }
       }
     } catch (err) {
-      console.warn('Visor WebRTC sin permiso o no disponible, usando cámara nativa:', err);
+      console.warn('Visor WebRTC sin permiso o bloqueado:', err);
       closeLiveCamera();
-      document.getElementById('nativeCameraInput').click();
+      if (targetMode === 'new_with_photo') {
+        openProductModal('new');
+      }
+      showToast('Toca "Tomar foto" para abrir la cámara del teléfono');
     }
   }
 
@@ -2083,7 +2116,7 @@
 
     // Supplier banner quick add
     document.getElementById('btnSupplierQuickNew').addEventListener('click', () => {
-      if (can('products.photo')) startLiveCamera('new_with_photo');
+      if (can('products.photo')) triggerInstantCamera('new_with_photo');
       else openProductModal('new');
     });
 
@@ -2206,7 +2239,7 @@
     // Main Card Delegated Actions
     document.querySelector('.main-container').addEventListener('click', (e) => {
       if (e.target.id === 'btnEmptyActivosAdd') {
-        if (can('products.photo')) startLiveCamera('new_with_photo');
+        if (can('products.photo')) triggerInstantCamera('new_with_photo');
         else openProductModal('new');
         return;
       }
@@ -2235,15 +2268,16 @@
       else if (action === 'zoom') openLightbox(id);
       else if (action === 'quick-photo') {
         quickPhotoTargetId = id;
-        startLiveCamera('quick_card_photo');
+        triggerInstantCamera('quick_card_photo');
       }
     });
 
     // FAB & Desktop CTAs
     document.getElementById('btnFabAdd').addEventListener('click', () => openProductModal('new'));
     document.getElementById('btnDesktopAdd').addEventListener('click', () => openProductModal('new'));
-    document.getElementById('btnFabPhotoAdd').addEventListener('click', () => startLiveCamera('new_with_photo'));
-    document.getElementById('btnDesktopPhotoAdd').addEventListener('click', () => startLiveCamera('new_with_photo'));
+    document.getElementById('btnFabPhotoAdd').addEventListener('click', () => triggerInstantCamera('new_with_photo'));
+    document.getElementById('btnSearchCamera').addEventListener('click', () => triggerInstantCamera('new_with_photo'));
+    document.getElementById('btnDesktopPhotoAdd').addEventListener('click', () => triggerInstantCamera('new_with_photo'));
 
     // Product Form
     document.getElementById('btnCloseProductModal').addEventListener('click', closeProductModal);
@@ -2470,7 +2504,7 @@
       document.getElementById('photoLightbox').classList.remove('open');
       if (state.lightboxId !== null && can('products.photo')) {
         quickPhotoTargetId = state.lightboxId;
-        startLiveCamera('quick_card_photo');
+        triggerInstantCamera('quick_card_photo');
       }
     });
 
