@@ -510,18 +510,59 @@
     }
   }
 
+  function syncMultiBatchFormUI(justEnteredMulti = false) {
+    const extraRows = document.querySelectorAll('#extraBatchesList .extra-batch-row');
+    const primaryRow = document.getElementById('primaryDateRow');
+    const primaryQty = document.getElementById('fPrimaryQty');
+    const spacer = document.getElementById('primaryDateSpacer');
+    const stockInput = document.getElementById('fStock');
+    if (!primaryRow || !primaryQty || !stockInput) return;
+
+    const isMulti = extraRows.length > 0;
+    primaryRow.classList.toggle('multi-mode', isMulti);
+    primaryQty.style.display = isMulti ? 'block' : 'none';
+    if (spacer) spacer.style.display = isMulti ? 'block' : 'none';
+
+    if (isMulti) {
+      if (justEnteredMulti) {
+        const curStock = parseInt(stockInput.value, 10);
+        primaryQty.value = String(curStock > 0 ? curStock : 1);
+      }
+      let total = Math.max(1, parseInt(primaryQty.value, 10) || 1);
+      extraRows.forEach((r) => {
+        total += Math.max(1, parseInt(r.querySelector('.eb-qty')?.value, 10) || 1);
+      });
+      stockInput.value = String(total);
+      stockInput.readOnly = true;
+    } else {
+      if (stockInput.readOnly) {
+        stockInput.readOnly = false;
+        const pVal = parseInt(primaryQty.value, 10);
+        if (pVal > 0) stockInput.value = String(pVal);
+      }
+    }
+    updateFormComputedExpiry();
+  }
+
   function addExtraBatchRowUI(fechaVal = '', qtyVal = '1') {
     const container = document.getElementById('extraBatchesList');
     if (!container) return;
+    const wasSingle = container.querySelectorAll('.extra-batch-row').length === 0;
     const row = document.createElement('div');
     row.className = 'extra-batch-row';
     row.innerHTML = `
       <input type="date" class="eb-date" value="${escapeHtml(fechaVal)}">
-      <input type="number" class="eb-qty" min="1" step="1" value="${escapeHtml(qtyVal)}" title="Cantidad">
+      <input type="number" class="eb-qty" min="1" step="1" value="${escapeHtml(qtyVal)}" aria-label="Cantidad">
       <button type="button" class="extra-batch-del" title="Quitar">✕</button>
     `;
-    row.querySelector('.extra-batch-del').addEventListener('click', () => row.remove());
+    row.querySelector('.eb-qty').addEventListener('input', () => syncMultiBatchFormUI(false));
+    row.querySelector('.eb-date').addEventListener('change', () => updateFormComputedExpiry());
+    row.querySelector('.extra-batch-del').addEventListener('click', () => {
+      row.remove();
+      syncMultiBatchFormUI(false);
+    });
     container.appendChild(row);
+    syncMultiBatchFormUI(wasSingle);
   }
 
   function readExtraBatchRowsUI() {
@@ -947,19 +988,35 @@
     const item = state.items.find((x) => x.id === id);
     if (!item || !canAccessItem(item)) return;
     saveUndoSnapshot();
-    const prevStock = item.stock !== null && item.stock !== undefined ? `${item.stock} pzs` : 'lote en piso';
+    const batches = getItemBatches(item);
+    if (batches.length > 1) {
+      const removedBatch = batches.shift();
+      item.lotes = batches;
+      syncItemFromBatches(item);
+      appendLog(item, 'merma', `Lote retirado (${removedBatch.cantidad} · ${removedBatch.fecha || 'Sin fecha'})`);
+      await persistAll();
+      renderAll();
+      showToast(`Lote retirado de ${item.nombre}`, true);
+      return;
+    }
+    const prevStock = item.stock !== null && item.stock !== undefined ? `${item.stock} pzs` : 'lote';
+    item.lotes = [];
     item.activo = false;
     item.stock = 0;
-    appendLog(item, 'merma', `Retirado por caducidad / merma (${prevStock})`);
+    appendLog(item, 'merma', `Retirado por merma (${prevStock})`);
     await persistAll();
     renderAll();
-    showToast(`Retirado de piso: ${item.nombre}`, true);
+    showToast(`Retirado: ${item.nombre}`, true);
   }
 
   async function promptExactStock(id) {
     if (!can('stock.in') && !can('stock.out')) return;
     const item = state.items.find((x) => x.id === id);
     if (!item || !canAccessItem(item)) return;
+    if (getItemBatches(item).length > 1) {
+      openDetailModal(id);
+      return;
+    }
     const currentStr = item.stock !== null && item.stock !== undefined ? String(item.stock) : '';
     const ans = window.prompt(`Stock (${item.nombre}):`, currentStr);
     if (ans === null) return;
@@ -1046,7 +1103,14 @@
   }
 
   function updateFormComputedExpiry() {
-    const fecha = document.getElementById('fFecha').value;
+    const dates = [];
+    const mainF = document.getElementById('fFecha')?.value || '';
+    if (mainF) dates.push(mainF);
+    document.querySelectorAll('#extraBatchesList .eb-date').forEach((inp) => {
+      if (inp.value) dates.push(inp.value);
+    });
+    dates.sort();
+    const fecha = dates[0] || '';
     const preview = evaluateExpiry({ fechaCaducidad: fecha, activo: state.formActivo });
     const box = document.getElementById('fComputedState');
     const cleanWord = !fecha
@@ -1089,6 +1153,9 @@
     const delBtn = document.getElementById('btnDeleteProduct');
     document.getElementById('dupBanner').classList.remove('visible');
     document.getElementById('extraBatchesList').innerHTML = '';
+    document.getElementById('fStock').readOnly = false;
+    document.getElementById('fPrimaryQty').value = '1';
+    syncMultiBatchFormUI(false);
     state.duplicateCandidateId = null;
 
     // Apply field-level locks based on granular permissions
@@ -1103,6 +1170,7 @@
     document.getElementById('fCodigo').readOnly = !allowEditInfo;
     document.getElementById('fFecha').disabled = !allowExpiry;
     document.getElementById('quickDatesRow').style.display = allowExpiry ? 'flex' : 'none';
+    document.getElementById('btnAddExtraBatchRow').style.display = (allowExpiry && allowStockIn) ? 'inline-flex' : 'none';
     document.getElementById('fStock').disabled = !(allowStockIn || allowStockOut);
     document.getElementById('btnSegInactivo').disabled = !allowStockOut && !isAdmin();
 
@@ -1137,6 +1205,7 @@
       if (mode === 'restock') {
         if (existingBatches.length > 0) {
           document.getElementById('fFecha').value = existingBatches[0].fecha || '';
+          document.getElementById('fPrimaryQty').value = String(existingBatches[0].cantidad);
           document.getElementById('fStock').value = String(existingBatches[0].cantidad);
           for (let bi = 1; bi < existingBatches.length; bi++) {
             addExtraBatchRowUI(existingBatches[bi].fecha, existingBatches[bi].cantidad);
@@ -1150,6 +1219,7 @@
       } else {
         if (existingBatches.length > 1) {
           document.getElementById('fFecha').value = existingBatches[0].fecha || '';
+          document.getElementById('fPrimaryQty').value = String(existingBatches[0].cantidad);
           document.getElementById('fStock').value = String(existingBatches[0].cantidad);
           for (let bi = 1; bi < existingBatches.length; bi++) {
             addExtraBatchRowUI(existingBatches[bi].fecha, existingBatches[bi].cantidad);
@@ -1208,7 +1278,7 @@
         historial: []
       };
       if (extraRows.length > 0) {
-        const firstQty = stock !== null && stock > 0 ? stock : 1;
+        const firstQty = Math.max(1, parseInt(document.getElementById('fPrimaryQty')?.value, 10) || 1);
         newItem.lotes = mergeDuplicateBatchDates([{ fecha: fechaCaducidad, cantidad: firstQty }, ...extraRows]);
         syncItemFromBatches(newItem);
       }
@@ -1258,7 +1328,7 @@
       item.activo = activo;
       const extraRows = readExtraBatchRowsUI();
       if (extraRows.length > 0) {
-        const firstQty = stock !== null && stock > 0 ? stock : 1;
+        const firstQty = Math.max(1, parseInt(document.getElementById('fPrimaryQty')?.value, 10) || 1);
         item.lotes = mergeDuplicateBatchDates([{ fecha: fechaCaducidad, cantidad: firstQty }, ...extraRows]);
         syncItemFromBatches(item);
       } else if (Array.isArray(item.lotes) && item.lotes.length > 0) {
@@ -2449,6 +2519,7 @@
       setFormActivoUI(false);
     });
     document.getElementById('fFecha').addEventListener('change', updateFormComputedExpiry);
+    document.getElementById('fPrimaryQty').addEventListener('input', () => syncMultiBatchFormUI(false));
     document.getElementById('btnAddExtraBatchRow').addEventListener('click', () => {
       if (!can('expiry.edit') && !can('stock.in')) return;
       addExtraBatchRowUI('', '1');

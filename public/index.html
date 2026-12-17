@@ -278,7 +278,11 @@
             <label for="fFecha">Fecha de Caducidad</label>
             <button type="button" class="mini-btn accent" id="btnAddExtraBatchRow" style="height:28px;padding:0 9px;font-size:0.74rem;">+ Otra fecha</button>
           </div>
-          <input type="date" id="fFecha" class="input-ctrl">
+          <div id="primaryDateRow" class="primary-date-row">
+            <input type="date" id="fFecha" class="input-ctrl">
+            <input type="number" id="fPrimaryQty" class="input-ctrl primary-qty-input" min="1" step="1" value="1" aria-label="Cantidad" style="display:none;">
+            <span id="primaryDateSpacer" class="primary-date-spacer" style="display:none;"></span>
+          </div>
           <div class="quick-dates" id="quickDatesRow">
             <button type="button" class="qd-btn" data-adddays="7">+7d</button>
             <button type="button" class="qd-btn" data-adddays="15">+15d</button>

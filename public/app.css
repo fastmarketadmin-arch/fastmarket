@@ -2478,3 +2478,44 @@ body.any-modal-open .fab-cluster {
   width: 100%;
   min-width: 0;
 }
+
+
+/* ==================== V9: FILAS DE FECHAS VISUALMENTE IDÉNTICAS ==================== */
+.primary-date-row {
+  display: block;
+  width: 100%;
+}
+
+.primary-date-row.multi-mode {
+  display: grid;
+  grid-template-columns: 1fr 78px 34px;
+  gap: 7px;
+  align-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 7px 8px;
+}
+
+.primary-date-row.multi-mode input {
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.primary-date-spacer {
+  width: 34px;
+  height: 36px;
+}
+
+#fStock[readonly] {
+  background: #F1F5F3;
+  color: var(--brand-dark);
+  font-weight: 800;
+}
