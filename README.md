@@ -1,25 +1,16 @@
-# Inventario Fast Market
+# Inventario Fast Market (v2 · Usuarios, Proveedores y Permisos)
 
-Aplicación web progresiva (PWA) optimizada para teléfono y escritorio para gestionar existencias, captura fotográfica de productos o grupos en anaquel y alertas globales de fechas de caducidad.
+Aplicación web móvil (PWA) para control de inventario, captura fotográfica de grupos/productos con cámara del teléfono y monitoreo de fechas de caducidad con control de acceso por roles y permisos granulares.
 
-Incluye la migración completa desde AppSheet:
-- **73 productos reales** precargados en `public/seed-data.js` (`54` activos y `19` en historial inactivo).
-- **60 fotografías reales** vinculadas automáticamente en `public/images/`.
+## Usuarios iniciales precargados
 
-## Pantallas principales (3 pestañas independientes)
+Puedes iniciar sesión inmediatamente y cambiar las contraseñas o crear nuevas cuentas para cada proveedor desde el botón superior **Cuenta**:
 
-1. **Activos**: Productos actualmente en existencia en tienda (`Activo = true`), ordenados por fecha de caducidad más próxima (**FEFO**), ajuste rápido de stock (`−` / `+`), surtido de nuevos lotes y captura rápida de foto para los productos pendientes de imagen.
-2. **Por caducar**: Monitoreo gobernado por un **umbral global configurable** (`15 días` por defecto, con opciones de `7d`, `15d`, `30d` o personalizado `1–120 días`). Separa productos caducados aún activos, urgentes y próximos a vencer.
-3. **Inventario**: Catálogo maestro e historial completo de productos (activos, inactivos/agotados, sin foto), más bitácora cronológica de movimientos y reactivación/surtido en un toque.
+- **Administrador (`admin` / `admin123`)**: Acceso total, creación de usuarios/proveedores, edición de permisos granulares, ajuste del umbral global de días de aviso, importación/exportación Excel y eliminación.
+- **Proveedor (`proveedor` / `prov123`)**: Puede registrar productos nuevos, tomar fotos con la cámara del celular, ingresar/actualizar fechas de caducidad y surtir entradas (`+ Stock` / `+ Lote`), sin permiso para borrar catálogo, retirar merma ajena ni cambiar configuraciones globales. Incluye opción de aislar a cada proveedor para que solo vea sus propios productos (`scope.own_supplier`).
+- **Encargado de tienda (`encargado` / `tienda123`)**: Opera entradas, salidas (`− Stock`), fotos, fechas de caducidad, retiro por merma y descarga de reportes Excel.
 
-## Captura fotográfica desde el teléfono
+## Cómo desplegar en Vercel
 
-- **Botón `Foto + Alta`**: Abre directamente el visor de cámara trasera del teléfono (con guía de encuadre `Grupo / Anaquel 16:9` o `Producto 4:3` y soporte de linterna cuando el dispositivo lo permite), comprime la toma en alta nitidez y abre el formulario listo para guardar.
-- **Doble modo compatible con iPhone y Android**: Visor WebRTC en vivo integrado + disparo directo de la cámara nativa del sistema (`capture="environment"`) y carga desde galería.
-- **Almacenamiento de alta capacidad**: Persistencia local en `IndexedDB` (`fastmarket_db_v1`) para guardar cientos de fotos tomadas desde el celular sin el límite de 5 MB de `localStorage`.
-
-## Despliegue rápido en Vercel / GitHub
-
-1. Sube esta carpeta a un repositorio de GitHub o impórtala directamente en **Vercel**.
-2. Vercel detectará `vercel.json` (`outputDirectory: "public"`, `buildCommand: "npm run build"`) con encabezados `Permissions-Policy: camera=(self)` y `HTTPS` habilitado para que la cámara funcione de inmediato en móvil.
-3. En tu teléfono, abre el enlace y elige **"Agregar a pantalla de inicio"** para usarla como aplicación instalada.
+- **Opción A (Directo sin GitHub)**: En `https://vercel.com/new`, arrastra la carpeta descomprimida a la frase inferior **"or choose a file or a folder"**.
+- **Opción B (Con tu repo `fastmarketadmin-arch/fastmarket`)**: Sube los archivos a la raíz del repositorio (de modo que `vercel.json`, `package.json` y `public/` estén en la raíz) y en Vercel haz clic en **Install** en el recuadro de GitHub para autorizar tu cuenta `fastmarketadmin-arch`, o pega `https://github.com/fastmarketadmin-arch/fastmarket` arriba en *Enter a git repository URL...* si el repositorio es público.

@@ -1,8 +1,9 @@
-const CACHE_NAME = 'fastmarket-static-v1';
+const CACHE_NAME = 'fastmarket-static-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './app.css',
+  './permissions.js',
   './app.js',
   './seed-data.js',
   './manifest.json',

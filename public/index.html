@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Inventario Fast Market</title>
-  <meta name="description" content="Control móvil de existencias, fotografía de anaquel y monitoreo de fechas de caducidad para Fast Market.">
+  <meta name="description" content="Control móvil de existencias, proveedores, fotografía de anaquel y fechas de caducidad para Fast Market.">
   <link rel="icon" type="image/png" sizes="64x64" href="./brand/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./brand/app-icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./brand/apple-touch-icon.png">
@@ -17,7 +17,7 @@
   <meta property="og:locale" content="es_MX">
   <meta property="og:site_name" content="Fast Market">
   <meta property="og:title" content="Inventario Fast Market">
-  <meta property="og:description" content="Control móvil de existencias, fotos de grupo/anaquel y alertas de caducidad.">
+  <meta property="og:description" content="Control móvil de inventario, proveedores, fotos de anaquel y alertas de caducidad.">
   <meta property="og:image" content="./brand/og-fast-market.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +25,52 @@
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
-  <!-- Header -->
+  <!-- LOGIN SCREEN (Roles: Administrador, Proveedor, Encargado, Consulta) -->
+  <div class="auth-screen" id="authScreen" aria-hidden="false">
+    <div class="auth-card">
+      <div class="auth-header">
+        <img src="./brand/app-icon-192.png" alt="Fast Market" class="auth-logo">
+        <div>
+          <h1>Inventario Fast Market</h1>
+          <p>Acceso para administración, piso y proveedores</p>
+        </div>
+      </div>
+
+      <div class="auth-error" id="loginErrorBox">Usuario o contraseña incorrectos.</div>
+
+      <form id="loginForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="loginUser">Usuario</label>
+          <input type="text" id="loginUser" class="input-ctrl" placeholder="Ej. admin, proveedor, sabritas..." autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="loginPass">Contraseña</label>
+          <input type="password" id="loginPass" class="input-ctrl" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn-primary" style="height:44px;font-size:0.95rem;">Iniciar sesión</button>
+      </form>
+
+      <div class="quick-demo-box">
+        <span class="quick-demo-title">Acceso rápido inicial (puedes cambiar claves dentro)</span>
+        <div class="quick-role-btns">
+          <button type="button" class="q-role-btn" data-qlogin="admin" data-qpass="admin123">
+            <span>Admin</span>
+            <small>admin / admin123</small>
+          </button>
+          <button type="button" class="q-role-btn" data-qlogin="proveedor" data-qpass="prov123">
+            <span>Proveedor</span>
+            <small>proveedor / prov123</small>
+          </button>
+          <button type="button" class="q-role-btn" data-qlogin="encargado" data-qpass="tienda123">
+            <span>Encargado</span>
+            <small>encargado / tienda123</small>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-wrap">
@@ -36,13 +81,18 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="pill-btn alert-pill" id="btnOpenThreshold" title="Configurar días de aviso previo general">
+        <button type="button" class="pill-btn alert-pill" id="btnOpenThreshold" title="Días de aviso previo general">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span id="thresholdPillLabel">Aviso: 15d</span>
+          <span id="thresholdPillLabel">15d</span>
         </button>
         <button type="button" class="pill-btn" id="btnOpenDataModal" title="Importar / Exportar Excel y Respaldo">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Datos</span>
+          <span class="hide-xs">Datos</span>
+        </button>
+        <button type="button" class="user-pill-btn" id="btnOpenUsersModal" title="Usuarios, proveedores y permisos">
+          <span class="role-dot role-admin" id="activeRoleDot"></span>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="activeUserLabel">Usuarios</span>
         </button>
       </div>
     </div>
@@ -52,15 +102,15 @@
   <section class="control-bar">
     <div class="desktop-nav-row">
       <nav class="desktop-tabs" aria-label="Pantallas principales">
-        <button type="button" class="d-tab active" data-tab="activos">
+        <button type="button" class="d-tab active" data-tab="activos" id="dTabActivos">
           <span>Activos</span>
           <span class="tab-badge" id="dBadgeActivos">0</span>
         </button>
-        <button type="button" class="d-tab" data-tab="caducar">
+        <button type="button" class="d-tab" data-tab="caducar" id="dTabCaducar">
           <span>Por caducar</span>
           <span class="tab-badge danger" id="dBadgeCaducar">0</span>
         </button>
-        <button type="button" class="d-tab" data-tab="inventario">
+        <button type="button" class="d-tab" data-tab="inventario" id="dTabInventario">
           <span>Inventario</span>
           <span class="tab-badge" id="dBadgeInventario">0</span>
         </button>
@@ -79,19 +129,26 @@
 
     <div class="search-box">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" id="searchInput" class="search-input" placeholder="Buscar producto, #ID o código..." autocomplete="off">
+      <input type="search" id="searchInput" class="search-input" placeholder="Buscar producto, proveedor, #ID o código..." autocomplete="off">
       <button type="button" id="btnClearSearch" class="search-clear" aria-label="Limpiar búsqueda">✕</button>
     </div>
   </section>
 
   <!-- Main 3 Screens -->
   <main class="main-container">
+    <!-- Active Supplier Mode Banner -->
+    <div class="supplier-banner" id="supplierModeBanner">
+      <span id="supplierBannerText">Sesión de Proveedor activa: puedes registrar productos, tomar fotos, ingresar fechas de caducidad y surtir entradas.</span>
+      <button type="button" class="mini-btn accent" id="btnSupplierQuickNew">+ Registrar entrega / lote</button>
+    </div>
+
     <!-- TAB 1: ACTIVOS (En existencia en tienda) -->
     <section id="panel-activos" class="tab-panel active">
       <div class="kpi-grid" id="activosKpiGrid"></div>
       <div class="toolbar-row">
         <div class="chips-scroll" id="activosFilterChips">
           <button type="button" class="chip active" data-af="all">Todos en piso</button>
+          <button type="button" class="chip" data-af="mine" id="chipActivosMine" style="display:none;">Mis entregas</button>
           <button type="button" class="chip" data-af="alert">En alerta</button>
           <button type="button" class="chip" data-af="valid">Vigentes</button>
           <button type="button" class="chip" data-af="nophoto">Sin foto</button>
@@ -113,7 +170,7 @@
           <span class="tb-title" id="caducarBannerTitle">Aviso general activado: 15 días antes</span>
           <span class="tb-desc">Aplica a todos los productos activos para prevenir merma en anaquel.</span>
         </div>
-        <div class="tb-quick-btns">
+        <div class="tb-quick-btns" id="thresholdQuickBtnsWrap">
           <button type="button" class="tb-chip" data-setdays="7">7 días</button>
           <button type="button" class="tb-chip" data-setdays="15">15 días</button>
           <button type="button" class="tb-chip" data-setdays="30">30 días</button>
@@ -129,10 +186,11 @@
       <div class="toolbar-row">
         <div class="chips-scroll" id="invFilterChips">
           <button type="button" class="chip active" data-if="all">Todo el catálogo</button>
+          <button type="button" class="chip" data-if="mine" id="chipInvMine" style="display:none;">Mis productos</button>
           <button type="button" class="chip" data-if="active">Activos</button>
           <button type="button" class="chip" data-if="inactive">Inactivos / Agotados</button>
           <button type="button" class="chip" data-if="nophoto">Pendientes de foto</button>
-          <button type="button" class="chip" data-if="bitacora">Bitácora de movimientos</button>
+          <button type="button" class="chip" data-if="bitacora" id="chipBitacora">Bitácora de movimientos</button>
         </div>
         <select id="invSortSelect" class="sort-select" aria-label="Ordenar inventario">
           <option value="id_asc">ID consecutivo (1 → N)</option>
@@ -147,7 +205,7 @@
   </main>
 
   <!-- Mobile Floating Action Buttons (Camera Quick Register + Manual Add) -->
-  <div class="fab-cluster">
+  <div class="fab-cluster" id="mobileFabCluster">
     <button type="button" class="fab-camera" id="btnFabPhotoAdd" title="Tomar foto al producto o grupo y registrar">
       <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       <span>Foto + Alta</span>
@@ -160,24 +218,24 @@
 
   <!-- Mobile Bottom Navigation (3 independent tabs) -->
   <nav class="bottom-nav" aria-label="Navegación móvil">
-    <button type="button" class="b-nav-btn active" data-tab="activos">
+    <button type="button" class="b-nav-btn active" data-tab="activos" id="mTabActivos">
       <span class="b-nav-badge" id="mBadgeActivos">0</span>
       <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
       <span>Activos</span>
     </button>
-    <button type="button" class="b-nav-btn" data-tab="caducar">
+    <button type="button" class="b-nav-btn" data-tab="caducar" id="mTabCaducar">
       <span class="b-nav-badge danger" id="mBadgeCaducar">0</span>
       <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       <span>Por caducar</span>
     </button>
-    <button type="button" class="b-nav-btn" data-tab="inventario">
+    <button type="button" class="b-nav-btn" data-tab="inventario" id="mTabInventario">
       <span class="b-nav-badge" id="mBadgeInventario">0</span>
       <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       <span>Inventario</span>
     </button>
   </nav>
 
-  <!-- MODAL 1: Product Form (Alta / Edición / Surtido de lote) -->
+  <!-- MODAL 1: Product Form (Alta / Edición / Surtido de lote / Proveedor) -->
   <div class="modal-backdrop" id="productModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-labelledby="productModalTitle">
       <div class="modal-head">
@@ -185,8 +243,7 @@
         <button type="button" class="close-btn" id="btnCloseProductModal" aria-label="Cerrar">✕</button>
       </div>
       <form id="productForm" class="modal-body">
-        <!-- Photo section optimized for shelf group or single product -->
-        <div class="photo-capture-box">
+        <div class="photo-capture-box" id="formPhotoBox">
           <div class="photo-preview-stage" id="formPhotoStage">
             <div class="photo-empty-hint" id="formPhotoEmpty">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -195,7 +252,7 @@
             <img id="formPhotoImg" src="" alt="Vista previa" style="display:none;">
             <button type="button" class="photo-remove-btn" id="btnRemoveFormPhoto" style="display:none;">Quitar foto</button>
           </div>
-          <div class="photo-btn-grid">
+          <div class="photo-btn-grid" id="formPhotoButtons">
             <button type="button" class="cam-opt-btn primary-cam" id="btnOpenLiveCamFromForm">
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
               <span>Visor cámara</span>
@@ -209,7 +266,6 @@
               <span>Galería</span>
             </button>
           </div>
-          <!-- Hidden file inputs for native phone camera and photo library -->
           <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;">
           <input type="file" id="galleryFileInput" accept="image/*" style="display:none;">
         </div>
@@ -227,7 +283,7 @@
         <div class="field">
           <label for="fFecha">Fecha de Caducidad (manual)</label>
           <input type="date" id="fFecha" class="input-ctrl">
-          <div class="quick-dates">
+          <div class="quick-dates" id="quickDatesRow">
             <button type="button" class="qd-btn" data-adddays="7">+7 días</button>
             <button type="button" class="qd-btn" data-adddays="15">+15 días</button>
             <button type="button" class="qd-btn" data-adddays="30">+1 mes</button>
@@ -240,7 +296,7 @@
         <div class="form-grid-2">
           <div class="field">
             <label for="fStock">Stock (unidades)</label>
-            <input type="number" id="fStock" class="input-ctrl" min="0" step="1" placeholder="Ej. 6 (opcional)">
+            <input type="number" id="fStock" class="input-ctrl" min="0" step="1" placeholder="Ej. 12">
           </div>
           <div class="field">
             <label for="fCodigo">Código / SKU</label>
@@ -250,13 +306,18 @@
 
         <div class="form-grid-2">
           <div class="field">
+            <label for="fProveedor">Proveedor / Marca</label>
+            <input type="text" id="fProveedor" class="input-ctrl" placeholder="Ej. Sabritas, Gamesa, Coca-Cola...">
+          </div>
+          <div class="field">
             <label for="fId">ID_Producto</label>
             <input type="number" id="fId" class="input-ctrl" readonly>
           </div>
-          <div class="field">
-            <label>Estado calculado</label>
-            <div id="fComputedState" class="input-ctrl" style="display:flex;align-items:center;background:#F8FAF9;">Sin Fecha</div>
-          </div>
+        </div>
+
+        <div class="field">
+          <label>Estado calculado</label>
+          <div id="fComputedState" class="input-ctrl" style="display:flex;align-items:center;background:#F8FAF9;">Sin Fecha</div>
         </div>
 
         <div class="field">
@@ -270,12 +331,81 @@
       <div class="modal-foot">
         <button type="button" class="btn-secondary" id="btnDeleteProduct" style="margin-right:auto;color:#DC2626;border-color:#FECACA;display:none;">Eliminar</button>
         <button type="button" class="btn-secondary" id="btnCancelProduct">Cancelar</button>
-        <button type="submit" form="productForm" class="btn-primary">Guardar</button>
+        <button type="submit" form="productForm" class="btn-primary" id="btnSaveProductSubmit">Guardar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: Global Warning Threshold Configuration -->
+  <!-- MODAL 2: Usuarios y Permisos (Estilo Control Operativo) -->
+  <div class="modal-backdrop" id="usersModal" aria-hidden="true">
+    <div class="modal-sheet modal-users-wide" role="dialog" aria-labelledby="usersModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="usersModalTitle">Usuarios y permisos</h2>
+        <button type="button" class="close-btn" id="btnCloseUsersModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Active session strip -->
+        <div class="users-panel-block" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:11px 14px;">
+          <div>
+            <span style="font-size:0.72rem;font-weight:800;color:#64748B;text-transform:uppercase;">Sesión iniciada</span>
+            <div style="font-size:0.92rem;font-weight:800;color:#0F172A;" id="currentAccountSummary">admin · Administrador principal</div>
+          </div>
+          <div class="row-btns">
+            <button type="button" class="btn-outline-clean" id="btnSwitchToAdminHint" style="display:none;">Entrar como admin</button>
+            <button type="button" class="btn-text-danger" id="btnLogout" style="border:1px solid #FECACA;background:#FEF2F2;">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <!-- Lista de Usuarios existentes -->
+        <div class="users-panel-block">
+          <h3 class="users-sec-heading">Usuarios</h3>
+          <div id="settings-user-list" class="settings-user-list"></div>
+
+          <!-- Crear usuario -->
+          <div id="new-user-section" style="display:none;">
+            <h3 class="users-sec-heading">Crear usuario</h3>
+            <form id="newUserForm" autocomplete="off">
+              <div class="clean-g2">
+                <div class="clean-mf">
+                  <label for="new-user-name">Usuario</label>
+                  <input type="text" id="new-user-name" placeholder="Ej. sabritas, gamesa, carlos" autocomplete="off" required>
+                </div>
+                <div class="clean-mf">
+                  <label for="new-user-pass">Contraseña</label>
+                  <input type="password" id="new-user-pass" placeholder="Mínimo 4 caracteres" autocomplete="new-password" required>
+                </div>
+              </div>
+
+              <div class="row-btns" style="margin-top:12px;">
+                <button type="submit" id="btnCreateNewUser" class="btn-navy-create">
+                  <span style="font-size:1.05rem;line-height:1;">+</span>
+                  <span>Crear usuario</span>
+                </button>
+              </div>
+
+              <label class="permission-item" style="margin-top:6px;">
+                <input id="new-user-enabled" type="checkbox" checked>
+                <span>Puede iniciar sesión</span>
+              </label>
+
+              <details class="account-permissions" open>
+                <summary>Permisos iniciales</summary>
+                <div class="clean-mf" style="margin:8px 0 6px;max-width:340px;">
+                  <label for="new-user-empresa">Proveedor / Empresa (opcional)</label>
+                  <input type="text" id="new-user-empresa" placeholder="Ej. Sabritas, Gamesa, Coca-Cola...">
+                </div>
+                <div id="new-user-permissions"></div>
+              </details>
+
+              <p id="new-user-status" class="permission-status" role="status"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Global Warning Threshold Configuration -->
   <div class="modal-backdrop" id="thresholdModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-labelledby="thresholdModalTitle">
       <div class="modal-head">
@@ -284,7 +414,7 @@
       </div>
       <div class="modal-body">
         <p style="margin:0;font-size:0.86rem;color:var(--text-muted);">
-          Elige con cuántos días de anticipación quieres que <strong>Inventario Fast Market</strong> marque los productos activos en la pestaña <strong>Por caducar</strong> (se aplica de manera general a todo el inventario).
+          Elige con cuántos días de anticipación quieres que <strong>Inventario Fast Market</strong> marque los productos activos en la pestaña <strong>Por caducar</strong> (de manera general para todo el inventario).
         </p>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
           <button type="button" class="btn-secondary preset-days-btn" data-preset="7">7 días</button>
@@ -308,7 +438,7 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Import / Export Excel & Backups -->
+  <!-- MODAL 4: Import / Export Excel & Backups -->
   <div class="modal-backdrop" id="dataModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-labelledby="dataModalTitle">
       <div class="modal-head">
@@ -316,27 +446,27 @@
         <button type="button" class="close-btn" id="btnCloseDataModal" aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body">
-        <div class="data-action-card">
+        <div class="data-action-card" id="cardExportData">
           <h4>Exportar inventario a Excel (.csv) o Respaldo (.json)</h4>
-          <p>Descarga la tabla actualizada con fechas de caducidad, estados y stock, o guarda un respaldo completo incluyendo las fotos tomadas con el celular.</p>
+          <p>Descarga la tabla actualizada con fechas de caducidad, proveedor, estados y stock, o guarda un respaldo completo incluyendo usuarios y fotos.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-primary" id="btnExportCsv">Descargar CSV (Excel)</button>
             <button type="button" class="btn-secondary" id="btnExportJson">Respaldo completo (.json)</button>
           </div>
         </div>
 
-        <div class="data-action-card">
+        <div class="data-action-card" id="cardImportData">
           <h4>Importar hoja de Excel (.xlsx / .csv) o Respaldo (.json)</h4>
-          <p>Actualiza o agrega productos desde un archivo Excel de AppSheet (`ID_Producto`, `Nombre del Producto`, `Fecha de Caducidad`, `Stock`, `Codigo`, `Activo`).</p>
+          <p>Actualiza o agrega productos desde un archivo Excel (`ID_Producto`, `Nombre del Producto`, `Fecha de Caducidad`, `Stock`, `Codigo`, `Activo`).</p>
           <input type="file" id="importFileInput" accept=".xlsx,.csv,.json" style="display:none;">
           <div>
             <button type="button" class="btn-secondary" id="btnTriggerImport">Seleccionar archivo para importar</button>
           </div>
         </div>
 
-        <div class="data-action-card">
+        <div class="data-action-card" id="cardResetData">
           <h4>Restaurar catálogo original migrado (73 productos / 60 fotos)</h4>
-          <p>Restablece los datos iniciales migrados desde tu AppSheet de Fast Market si hiciste pruebas y quieres volver al estado limpio.</p>
+          <p>Restablece los productos iniciales migrados desde AppSheet conservando tus usuarios creados.</p>
           <div>
             <button type="button" class="mini-btn danger-soft" id="btnResetSeed">Restaurar catálogo base</button>
           </div>
@@ -345,7 +475,7 @@
     </div>
   </div>
 
-  <!-- MODAL 4: Product Detail & History Sheet -->
+  <!-- MODAL 5: Product Detail & History Sheet -->
   <div class="modal-backdrop" id="detailModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-labelledby="detailModalTitle">
       <div class="modal-head">
@@ -360,14 +490,14 @@
     </div>
   </div>
 
-  <!-- FULLSCREEN LIVE CAMERA MODAL (WebRTC for Shelf Group or Single Product) -->
+  <!-- FULLSCREEN LIVE CAMERA MODAL -->
   <div class="camera-modal" id="liveCameraModal" aria-hidden="true">
     <div class="cam-topbar">
       <button type="button" class="cam-pill" id="btnCloseLiveCamera">✕ Cerrar</button>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="cam-pill" id="btnToggleAspect" title="Cambiar encuadre Grupo 16:9 / Producto 4:3">Encuadre: Grupo 16:9</button>
+        <button type="button" class="cam-pill" id="btnToggleAspect">Encuadre: Grupo 16:9</button>
         <button type="button" class="cam-pill" id="btnToggleTorch" style="display:none;">⚡ Luz</button>
-        <button type="button" class="cam-pill" id="btnSwitchFacing" title="Cambiar cámara">↺ Girar</button>
+        <button type="button" class="cam-pill" id="btnSwitchFacing">↺ Girar</button>
       </div>
     </div>
     <div class="cam-stage">
@@ -411,6 +541,7 @@
   </div>
 
   <script src="./vendor/read-excel-file.min.js"></script>
+  <script src="./permissions.js"></script>
   <script src="./seed-data.js"></script>
   <script src="./app.js"></script>
 </body>
