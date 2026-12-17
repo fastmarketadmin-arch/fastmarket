@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inventario Fast Market</title>
+  <meta name="description" content="Control móvil de existencias, fotografía de anaquel y monitoreo de fechas de caducidad para Fast Market.">
+  <link rel="icon" type="image/png" sizes="64x64" href="./brand/favicon-64.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./brand/app-icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./brand/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fast Market">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:site_name" content="Fast Market">
+  <meta property="og:title" content="Inventario Fast Market">
+  <meta property="og:description" content="Control móvil de existencias, fotos de grupo/anaquel y alertas de caducidad.">
+  <meta property="og:image" content="./brand/og-fast-market.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <img src="./brand/app-icon-192.png" alt="Fast Market" class="brand-logo">
+        <div class="brand-titles">
+          <h1 class="brand-title">Inventario Fast Market</h1>
+          <p class="brand-sub" id="headerSubStats">Cargando catálogo...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn alert-pill" id="btnOpenThreshold" title="Configurar días de aviso previo general">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="thresholdPillLabel">Aviso: 15d</span>
+        </button>
+        <button type="button" class="pill-btn" id="btnOpenDataModal" title="Importar / Exportar Excel y Respaldo">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Datos</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop Navigation + Universal Search -->
+  <section class="control-bar">
+    <div class="desktop-nav-row">
+      <nav class="desktop-tabs" aria-label="Pantallas principales">
+        <button type="button" class="d-tab active" data-tab="activos">
+          <span>Activos</span>
+          <span class="tab-badge" id="dBadgeActivos">0</span>
+        </button>
+        <button type="button" class="d-tab" data-tab="caducar">
+          <span>Por caducar</span>
+          <span class="tab-badge danger" id="dBadgeCaducar">0</span>
+        </button>
+        <button type="button" class="d-tab" data-tab="inventario">
+          <span>Inventario</span>
+          <span class="tab-badge" id="dBadgeInventario">0</span>
+        </button>
+      </nav>
+      <div class="desktop-cta-group">
+        <button type="button" class="btn-camera-cta" id="btnDesktopPhotoAdd">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Foto + Alta rápida</span>
+        </button>
+        <button type="button" class="btn-primary" id="btnDesktopAdd">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Registrar producto</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" id="searchInput" class="search-input" placeholder="Buscar producto, #ID o código..." autocomplete="off">
+      <button type="button" id="btnClearSearch" class="search-clear" aria-label="Limpiar búsqueda">✕</button>
+    </div>
+  </section>
+
+  <!-- Main 3 Screens -->
+  <main class="main-container">
+    <!-- TAB 1: ACTIVOS (En existencia en tienda) -->
+    <section id="panel-activos" class="tab-panel active">
+      <div class="kpi-grid" id="activosKpiGrid"></div>
+      <div class="toolbar-row">
+        <div class="chips-scroll" id="activosFilterChips">
+          <button type="button" class="chip active" data-af="all">Todos en piso</button>
+          <button type="button" class="chip" data-af="alert">En alerta</button>
+          <button type="button" class="chip" data-af="valid">Vigentes</button>
+          <button type="button" class="chip" data-af="nophoto">Sin foto</button>
+        </div>
+        <select id="activosSortSelect" class="sort-select" aria-label="Ordenar activos">
+          <option value="fefo">Caduca primero (FEFO)</option>
+          <option value="stock_asc">Menor stock primero</option>
+          <option value="name_asc">Nombre (A-Z)</option>
+          <option value="id_desc">Más recientes (#ID)</option>
+        </select>
+      </div>
+      <div id="activosList" class="products-grid"></div>
+    </section>
+
+    <!-- TAB 2: POR CADUCAR (Alertas según umbral global) -->
+    <section id="panel-caducar" class="tab-panel">
+      <div class="threshold-banner">
+        <div class="tb-info">
+          <span class="tb-title" id="caducarBannerTitle">Aviso general activado: 15 días antes</span>
+          <span class="tb-desc">Aplica a todos los productos activos para prevenir merma en anaquel.</span>
+        </div>
+        <div class="tb-quick-btns">
+          <button type="button" class="tb-chip" data-setdays="7">7 días</button>
+          <button type="button" class="tb-chip" data-setdays="15">15 días</button>
+          <button type="button" class="tb-chip" data-setdays="30">30 días</button>
+          <button type="button" class="tb-chip" id="btnCustomDaysInline">Personalizar...</button>
+        </div>
+      </div>
+      <div id="caducarContent"></div>
+    </section>
+
+    <!-- TAB 3: INVENTARIO (Historial completo de productos + bitácora) -->
+    <section id="panel-inventario" class="tab-panel">
+      <div class="kpi-grid" id="inventarioKpiGrid"></div>
+      <div class="toolbar-row">
+        <div class="chips-scroll" id="invFilterChips">
+          <button type="button" class="chip active" data-if="all">Todo el catálogo</button>
+          <button type="button" class="chip" data-if="active">Activos</button>
+          <button type="button" class="chip" data-if="inactive">Inactivos / Agotados</button>
+          <button type="button" class="chip" data-if="nophoto">Pendientes de foto</button>
+          <button type="button" class="chip" data-if="bitacora">Bitácora de movimientos</button>
+        </div>
+        <select id="invSortSelect" class="sort-select" aria-label="Ordenar inventario">
+          <option value="id_asc">ID consecutivo (1 → N)</option>
+          <option value="id_desc">Últimos registrados</option>
+          <option value="name_asc">Nombre (A-Z)</option>
+          <option value="fefo">Fecha de caducidad</option>
+        </select>
+      </div>
+      <div id="inventarioList" class="products-grid"></div>
+      <div id="bitacoraContainer" class="log-list" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- Mobile Floating Action Buttons (Camera Quick Register + Manual Add) -->
+  <div class="fab-cluster">
+    <button type="button" class="fab-camera" id="btnFabPhotoAdd" title="Tomar foto al producto o grupo y registrar">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Foto + Alta</span>
+    </button>
+    <button type="button" class="fab-add" id="btnFabAdd">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Nuevo</span>
+    </button>
+  </div>
+
+  <!-- Mobile Bottom Navigation (3 independent tabs) -->
+  <nav class="bottom-nav" aria-label="Navegación móvil">
+    <button type="button" class="b-nav-btn active" data-tab="activos">
+      <span class="b-nav-badge" id="mBadgeActivos">0</span>
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      <span>Activos</span>
+    </button>
+    <button type="button" class="b-nav-btn" data-tab="caducar">
+      <span class="b-nav-badge danger" id="mBadgeCaducar">0</span>
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Por caducar</span>
+    </button>
+    <button type="button" class="b-nav-btn" data-tab="inventario">
+      <span class="b-nav-badge" id="mBadgeInventario">0</span>
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Inventario</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: Product Form (Alta / Edición / Surtido de lote) -->
+  <div class="modal-backdrop" id="productModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-labelledby="productModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="productModalTitle">Registrar producto</h2>
+        <button type="button" class="close-btn" id="btnCloseProductModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="productForm" class="modal-body">
+        <!-- Photo section optimized for shelf group or single product -->
+        <div class="photo-capture-box">
+          <div class="photo-preview-stage" id="formPhotoStage">
+            <div class="photo-empty-hint" id="formPhotoEmpty">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Toma foto al producto o al grupo en anaquel</span>
+            </div>
+            <img id="formPhotoImg" src="" alt="Vista previa" style="display:none;">
+            <button type="button" class="photo-remove-btn" id="btnRemoveFormPhoto" style="display:none;">Quitar foto</button>
+          </div>
+          <div class="photo-btn-grid">
+            <button type="button" class="cam-opt-btn primary-cam" id="btnOpenLiveCamFromForm">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Visor cámara</span>
+            </button>
+            <button type="button" class="cam-opt-btn" id="btnTriggerNativeCam">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Cámara cel</span>
+            </button>
+            <button type="button" class="cam-opt-btn" id="btnTriggerGallery">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>Galería</span>
+            </button>
+          </div>
+          <!-- Hidden file inputs for native phone camera and photo library -->
+          <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;">
+          <input type="file" id="galleryFileInput" accept="image/*" style="display:none;">
+        </div>
+
+        <div class="field">
+          <label for="fNombre">Nombre del Producto *</label>
+          <input type="text" id="fNombre" class="input-ctrl" placeholder="Ej. CHURRUMAIS, COCA 600ML, LOTE SABRITAS..." required>
+        </div>
+
+        <div class="dup-banner" id="dupBanner">
+          <span id="dupBannerText">Ya existe un producto similar en catálogo.</span>
+          <button type="button" class="mini-btn accent" id="btnLoadDuplicate">Cargar y surtir</button>
+        </div>
+
+        <div class="field">
+          <label for="fFecha">Fecha de Caducidad (manual)</label>
+          <input type="date" id="fFecha" class="input-ctrl">
+          <div class="quick-dates">
+            <button type="button" class="qd-btn" data-adddays="7">+7 días</button>
+            <button type="button" class="qd-btn" data-adddays="15">+15 días</button>
+            <button type="button" class="qd-btn" data-adddays="30">+1 mes</button>
+            <button type="button" class="qd-btn" data-adddays="90">+3 meses</button>
+            <button type="button" class="qd-btn" data-adddays="180">+6 meses</button>
+            <button type="button" class="qd-btn" data-adddays="clear">Sin fecha</button>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="fStock">Stock (unidades)</label>
+            <input type="number" id="fStock" class="input-ctrl" min="0" step="1" placeholder="Ej. 6 (opcional)">
+          </div>
+          <div class="field">
+            <label for="fCodigo">Código / SKU</label>
+            <input type="text" id="fCodigo" class="input-ctrl" placeholder="Opcional">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="fId">ID_Producto</label>
+            <input type="number" id="fId" class="input-ctrl" readonly>
+          </div>
+          <div class="field">
+            <label>Estado calculado</label>
+            <div id="fComputedState" class="input-ctrl" style="display:flex;align-items:center;background:#F8FAF9;">Sin Fecha</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Disponibilidad en tienda (Activo *)</label>
+          <div class="seg-toggle">
+            <button type="button" class="seg-opt" id="btnSegInactivo">Inactivo</button>
+            <button type="button" class="seg-opt active-on" id="btnSegActivo">Activo (En piso)</button>
+          </div>
+        </div>
+      </form>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnDeleteProduct" style="margin-right:auto;color:#DC2626;border-color:#FECACA;display:none;">Eliminar</button>
+        <button type="button" class="btn-secondary" id="btnCancelProduct">Cancelar</button>
+        <button type="submit" form="productForm" class="btn-primary">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Global Warning Threshold Configuration -->
+  <div class="modal-backdrop" id="thresholdModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-labelledby="thresholdModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="thresholdModalTitle">Tiempo de aviso antes de caducar</h2>
+        <button type="button" class="close-btn" id="btnCloseThresholdModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:0.86rem;color:var(--text-muted);">
+          Elige con cuántos días de anticipación quieres que <strong>Inventario Fast Market</strong> marque los productos activos en la pestaña <strong>Por caducar</strong> (se aplica de manera general a todo el inventario).
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+          <button type="button" class="btn-secondary preset-days-btn" data-preset="7">7 días</button>
+          <button type="button" class="btn-secondary preset-days-btn" data-preset="15">15 días</button>
+          <button type="button" class="btn-secondary preset-days-btn" data-preset="21">21 días</button>
+          <button type="button" class="btn-secondary preset-days-btn" data-preset="30">30 días</button>
+        </div>
+        <div class="field">
+          <label for="thresholdRange">Ajuste personalizado: <strong id="thresholdPreviewVal" style="color:var(--brand-dark);font-size:1rem;">15 días</strong></label>
+          <input type="range" id="thresholdRange" min="1" max="120" value="15" style="width:100%;accent-color:var(--brand);">
+        </div>
+        <div class="field">
+          <label for="thresholdNumberInput">O escribe el número exacto de días (1 a 365)</label>
+          <input type="number" id="thresholdNumberInput" class="input-ctrl" min="1" max="365" value="15">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnCancelThreshold">Cerrar</button>
+        <button type="button" class="btn-primary" id="btnSaveThreshold">Aplicar a todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Import / Export Excel & Backups -->
+  <div class="modal-backdrop" id="dataModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-labelledby="dataModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="dataModalTitle">Datos, Excel y Respaldos</h2>
+        <button type="button" class="close-btn" id="btnCloseDataModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="data-action-card">
+          <h4>Exportar inventario a Excel (.csv) o Respaldo (.json)</h4>
+          <p>Descarga la tabla actualizada con fechas de caducidad, estados y stock, o guarda un respaldo completo incluyendo las fotos tomadas con el celular.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="btnExportCsv">Descargar CSV (Excel)</button>
+            <button type="button" class="btn-secondary" id="btnExportJson">Respaldo completo (.json)</button>
+          </div>
+        </div>
+
+        <div class="data-action-card">
+          <h4>Importar hoja de Excel (.xlsx / .csv) o Respaldo (.json)</h4>
+          <p>Actualiza o agrega productos desde un archivo Excel de AppSheet (`ID_Producto`, `Nombre del Producto`, `Fecha de Caducidad`, `Stock`, `Codigo`, `Activo`).</p>
+          <input type="file" id="importFileInput" accept=".xlsx,.csv,.json" style="display:none;">
+          <div>
+            <button type="button" class="btn-secondary" id="btnTriggerImport">Seleccionar archivo para importar</button>
+          </div>
+        </div>
+
+        <div class="data-action-card">
+          <h4>Restaurar catálogo original migrado (73 productos / 60 fotos)</h4>
+          <p>Restablece los datos iniciales migrados desde tu AppSheet de Fast Market si hiciste pruebas y quieres volver al estado limpio.</p>
+          <div>
+            <button type="button" class="mini-btn danger-soft" id="btnResetSeed">Restaurar catálogo base</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Product Detail & History Sheet -->
+  <div class="modal-backdrop" id="detailModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-labelledby="detailModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="detailModalTitle">Detalle del producto</h2>
+        <button type="button" class="close-btn" id="btnCloseDetailModal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnDetailEdit">Editar registro</button>
+        <button type="button" class="btn-primary" id="btnDetailRestock">+ Surtir / Nuevo lote</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN LIVE CAMERA MODAL (WebRTC for Shelf Group or Single Product) -->
+  <div class="camera-modal" id="liveCameraModal" aria-hidden="true">
+    <div class="cam-topbar">
+      <button type="button" class="cam-pill" id="btnCloseLiveCamera">✕ Cerrar</button>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="cam-pill" id="btnToggleAspect" title="Cambiar encuadre Grupo 16:9 / Producto 4:3">Encuadre: Grupo 16:9</button>
+        <button type="button" class="cam-pill" id="btnToggleTorch" style="display:none;">⚡ Luz</button>
+        <button type="button" class="cam-pill" id="btnSwitchFacing" title="Cambiar cámara">↺ Girar</button>
+      </div>
+    </div>
+    <div class="cam-stage">
+      <video id="liveCamVideo" class="cam-video" autoplay playsinline muted></video>
+      <img id="liveCamPreview" class="cam-shot-img" alt="Captura">
+      <div class="cam-frame-guide" id="camFrameGuide">
+        <span class="cam-guide-hint" id="camGuideHint">Encuadra el grupo o lote en el estante</span>
+      </div>
+    </div>
+    <div class="cam-bottombar" id="camLiveControls">
+      <button type="button" class="cam-pill" id="btnFallbackNativeFromModal">Cámara nativa</button>
+      <button type="button" class="shutter-outer" id="btnTakeShot" aria-label="Tomar foto">
+        <span class="shutter-inner"></span>
+      </button>
+      <button type="button" class="cam-pill" id="btnPickGalleryFromModal">Galería</button>
+    </div>
+    <div class="cam-bottombar" id="camConfirmControls" style="display:none;">
+      <button type="button" class="cam-pill" id="btnRetakeShot">↺ Repetir toma</button>
+      <button type="button" class="btn-primary" id="btnUseShot" style="border-radius:999px;padding:12px 24px;">✓ Usar esta foto</button>
+    </div>
+  </div>
+
+  <!-- PHOTO ZOOM LIGHTBOX -->
+  <div class="lightbox" id="photoLightbox" aria-hidden="true">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <strong id="lightboxTitle" style="font-size:0.95rem;">Foto del producto</strong>
+      <button type="button" class="cam-pill" id="btnCloseLightbox">✕ Cerrar</button>
+    </div>
+    <div class="lightbox-img-wrap">
+      <img id="lightboxImg" src="" alt="Foto ampliada">
+    </div>
+    <div style="display:flex;justify-content:center;gap:10px;">
+      <button type="button" class="cam-pill" id="btnReplacePhotoFromLightbox">📷 Actualizar foto con cámara</button>
+    </div>
+  </div>
+
+  <!-- UNDO TOAST -->
+  <div class="toast-bar" id="toastBar" role="status" aria-live="polite">
+    <span id="toastMsg">Guardado</span>
+    <button type="button" class="toast-undo" id="btnToastUndo" style="display:none;">Deshacer</button>
+  </div>
+
+  <script src="./vendor/read-excel-file.min.js"></script>
+  <script src="./seed-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
