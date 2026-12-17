@@ -2346,3 +2346,135 @@ body.any-modal-open .fab-cluster {
   border-color: #B6DBB9;
   color: var(--brand-dark);
 }
+
+
+/* ==================== V8: VISOR WEB 1:1 + LOTES / MÚLTIPLES FECHAS EN UNA SOLA TARJETA ==================== */
+
+/* Default 1:1 square camera frame guide so photos fit product cards cleanly */
+.cam-frame-guide {
+  width: min(84vw, 380px);
+  aspect-ratio: 1 / 1;
+}
+
+.cam-frame-guide.ratio-4-3 {
+  width: min(88vw, 440px);
+  aspect-ratio: 4 / 3;
+}
+
+/* Badge on card when a product has multiple expiration dates */
+.batches-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #B6DBB9;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.batches-pill-btn:hover {
+  background: #DCEEE0;
+}
+
+/* Extra batch rows inside productForm */
+.extra-batches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.extra-batch-row {
+  display: grid;
+  grid-template-columns: 1fr 78px 34px;
+  gap: 7px;
+  align-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 7px 8px;
+}
+
+.extra-batch-row input {
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  width: 100%;
+  min-width: 0;
+}
+
+.extra-batch-del {
+  width: 34px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--expired-border);
+  background: var(--expired-bg);
+  color: var(--expired);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Submenu / Detail sheet batch list */
+.detail-batches-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-batch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.detail-batch-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.detail-batch-date {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.detail-batch-add-form {
+  display: grid;
+  grid-template-columns: 1fr 74px auto;
+  gap: 7px;
+  align-items: center;
+  margin-top: 4px;
+  padding: 9px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-strong);
+  background: #FFFFFF;
+}
+
+.detail-batch-add-form input {
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 600;
+  width: 100%;
+  min-width: 0;
+}

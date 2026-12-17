@@ -37,7 +37,7 @@
     // Camera state
     camStream: null,
     camFacing: 'environment',
-    camAspect: '16:10',
+    camAspect: '1:1',
     camTorchOn: false,
     camCapturedData: '',
     camTargetMode: 'form'
@@ -459,6 +459,82 @@
     return arr;
   }
 
+  /* -------------------- Multi-Batch (Lotes / Múltiples Fechas) Helpers -------------------- */
+  function getItemBatches(item) {
+    if (Array.isArray(item.lotes) && item.lotes.length > 0) {
+      return item.lotes
+        .filter((b) => b && (b.cantidad === null || b.cantidad === undefined || Number(b.cantidad) > 0))
+        .map((b) => ({
+          fecha: b.fecha || '',
+          cantidad: b.cantidad === null || b.cantidad === undefined ? 1 : Math.max(1, parseInt(b.cantidad, 10) || 1)
+        }))
+        .sort((a, b) => {
+          if (!a.fecha && !b.fecha) return 0;
+          if (!a.fecha) return 1;
+          if (!b.fecha) return -1;
+          return a.fecha.localeCompare(b.fecha);
+        });
+    }
+    return [];
+  }
+
+  function mergeDuplicateBatchDates(rawList) {
+    const map = new Map();
+    for (const row of rawList) {
+      const f = (row.fecha || '').trim().slice(0, 10);
+      const q = Math.max(1, parseInt(row.cantidad, 10) || 1);
+      map.set(f, (map.get(f) || 0) + q);
+    }
+    return Array.from(map.entries())
+      .map(([fecha, cantidad]) => ({ fecha, cantidad }))
+      .sort((a, b) => {
+        if (!a.fecha && !b.fecha) return 0;
+        if (!a.fecha) return 1;
+        if (!b.fecha) return -1;
+        return a.fecha.localeCompare(b.fecha);
+      });
+  }
+
+  function syncItemFromBatches(item) {
+    if (!Array.isArray(item.lotes)) return;
+    const clean = mergeDuplicateBatchDates(item.lotes.filter((b) => (parseInt(b.cantidad, 10) || 0) > 0));
+    item.lotes = clean;
+    if (clean.length === 0) {
+      item.stock = 0;
+      item.activo = false;
+    } else {
+      item.stock = clean.reduce((sum, b) => sum + b.cantidad, 0);
+      const dated = clean.find((b) => b.fecha);
+      item.fechaCaducidad = dated ? dated.fecha : '';
+      item.activo = true;
+    }
+  }
+
+  function addExtraBatchRowUI(fechaVal = '', qtyVal = '1') {
+    const container = document.getElementById('extraBatchesList');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'extra-batch-row';
+    row.innerHTML = `
+      <input type="date" class="eb-date" value="${escapeHtml(fechaVal)}">
+      <input type="number" class="eb-qty" min="1" step="1" value="${escapeHtml(qtyVal)}" title="Cantidad">
+      <button type="button" class="extra-batch-del" title="Quitar">✕</button>
+    `;
+    row.querySelector('.extra-batch-del').addEventListener('click', () => row.remove());
+    container.appendChild(row);
+  }
+
+  function readExtraBatchRowsUI() {
+    const rows = document.querySelectorAll('#extraBatchesList .extra-batch-row');
+    const out = [];
+    rows.forEach((r) => {
+      const f = r.querySelector('.eb-date')?.value || '';
+      const q = Math.max(1, parseInt(r.querySelector('.eb-qty')?.value, 10) || 1);
+      out.push({ fecha: f, cantidad: q });
+    });
+    return out;
+  }
+
   /* -------------------- Product Card Renderer (Respects Permissions!) -------------------- */
   function renderProductCard(item, contextTab) {
     const exp = evaluateExpiry(item);
@@ -542,6 +618,7 @@
             <h3 class="p-name" data-action="detail" data-id="${item.id}">${escapeHtml(item.nombre)}</h3>
             <div class="p-date-row">
               <span>${escapeHtml(formatDateHuman(item.fechaCaducidad))}</span>
+              ${getItemBatches(item).length > 1 ? `<button type="button" class="batches-pill-btn" data-action="detail" data-id="${item.id}">${getItemBatches(item).length} fechas ▾</button>` : ''}
               ${supplierBadge}
             </div>
           </div>
@@ -810,33 +887,52 @@
     if (!item || !canAccessItem(item)) return;
     saveUndoSnapshot();
 
+    const batches = getItemBatches(item);
+    if (batches.length > 0) {
+      if (delta > 0) {
+        batches[0].cantidad += delta;
+        item.lotes = batches;
+        syncItemFromBatches(item);
+        appendLog(item, 'entrada', `+${delta} · Stock: ${item.stock}`);
+      } else {
+        batches[0].cantidad = Math.max(0, batches[0].cantidad + delta);
+        item.lotes = batches;
+        syncItemFromBatches(item);
+        appendLog(item, item.stock === 0 ? 'agotado' : 'salida', `${delta} · Stock: ${item.stock}`);
+      }
+      await persistAll();
+      renderAll();
+      showToast(`${item.nombre}: ${item.stock}`, true);
+      return;
+    }
+
     if (delta > 0) {
       const current = item.stock === null || item.stock === undefined ? (item.activo ? 1 : 0) : item.stock;
       item.stock = current + delta;
       item.activo = true;
-      appendLog(item, 'entrada', `Entrada rápida (+${delta}) · Stock: ${item.stock}`);
+      appendLog(item, 'entrada', `+${delta} · Stock: ${item.stock}`);
       await persistAll();
       renderAll();
-      showToast(`${item.nombre}: Stock ${item.stock}`, true);
+      showToast(`${item.nombre}: ${item.stock}`, true);
     } else {
       if (item.stock === null || item.stock === undefined) {
         item.stock = 0;
         item.activo = false;
-        appendLog(item, 'baja', 'Agotado en piso → movido a Inactivo');
+        appendLog(item, 'baja', 'Agotado');
         await persistAll();
         renderAll();
-        showToast(`${item.nombre} marcado como agotado`, true);
+        showToast(`${item.nombre} agotado`, true);
         return;
       }
       const next = Math.max(0, item.stock + delta);
       item.stock = next;
       if (next === 0) {
         item.activo = false;
-        appendLog(item, 'agotado', 'Stock llegó a 0 → movido a Inactivo');
-        showToast(`${item.nombre} agotado (Inactivo)`, true);
+        appendLog(item, 'agotado', 'Stock 0');
+        showToast(`${item.nombre} agotado`, true);
       } else {
-        appendLog(item, 'salida', `Salida rápida (${delta}) · Stock: ${item.stock}`);
-        showToast(`${item.nombre}: Stock ${item.stock}`, true);
+        appendLog(item, 'salida', `${delta} · Stock: ${item.stock}`);
+        showToast(`${item.nombre}: ${item.stock}`, true);
       }
       await persistAll();
       renderAll();
@@ -992,6 +1088,7 @@
     const title = document.getElementById('productModalTitle');
     const delBtn = document.getElementById('btnDeleteProduct');
     document.getElementById('dupBanner').classList.remove('visible');
+    document.getElementById('extraBatchesList').innerHTML = '';
     state.duplicateCandidateId = null;
 
     // Apply field-level locks based on granular permissions
@@ -1036,13 +1133,31 @@
       document.getElementById('fFecha').value = item.fechaCaducidad || '';
       document.getElementById('fCodigo').value = item.codigo || '';
       document.getElementById('fProveedor').value = item.proveedor || defaultSupplierName;
+      const existingBatches = getItemBatches(item);
       if (mode === 'restock') {
-        const nextStock = item.stock && item.stock > 0 ? item.stock + 1 : 1;
-        document.getElementById('fStock').value = String(nextStock);
+        if (existingBatches.length > 0) {
+          document.getElementById('fFecha').value = existingBatches[0].fecha || '';
+          document.getElementById('fStock').value = String(existingBatches[0].cantidad);
+          for (let bi = 1; bi < existingBatches.length; bi++) {
+            addExtraBatchRowUI(existingBatches[bi].fecha, existingBatches[bi].cantidad);
+          }
+          addExtraBatchRowUI('', '1');
+        } else {
+          const nextStock = item.stock && item.stock > 0 ? item.stock + 1 : 1;
+          document.getElementById('fStock').value = String(nextStock);
+        }
         setFormActivoUI(true);
       } else {
-        document.getElementById('fStock').value =
-          item.stock !== null && item.stock !== undefined ? String(item.stock) : '';
+        if (existingBatches.length > 1) {
+          document.getElementById('fFecha').value = existingBatches[0].fecha || '';
+          document.getElementById('fStock').value = String(existingBatches[0].cantidad);
+          for (let bi = 1; bi < existingBatches.length; bi++) {
+            addExtraBatchRowUI(existingBatches[bi].fecha, existingBatches[bi].cantidad);
+          }
+        } else {
+          document.getElementById('fStock').value =
+            item.stock !== null && item.stock !== undefined ? String(item.stock) : '';
+        }
         setFormActivoUI(item.activo);
       }
       setFormPhotoUI(preloadedPhoto || item.foto || '');
@@ -1078,6 +1193,7 @@
     if (state.editingId === null) {
       if (!can('products.create')) return;
       if (stock === 0) activo = false;
+      const extraRows = readExtraBatchRowsUI();
       const newItem = {
         id: nextProductId(),
         nombre,
@@ -1091,6 +1207,11 @@
         actualizadoEn: new Date().toISOString(),
         historial: []
       };
+      if (extraRows.length > 0) {
+        const firstQty = stock !== null && stock > 0 ? stock : 1;
+        newItem.lotes = mergeDuplicateBatchDates([{ fecha: fechaCaducidad, cantidad: firstQty }, ...extraRows]);
+        syncItemFromBatches(newItem);
+      }
       appendLog(
         newItem,
         'alta',
@@ -1135,6 +1256,18 @@
         item.proveedor = proveedor;
       }
       item.activo = activo;
+      const extraRows = readExtraBatchRowsUI();
+      if (extraRows.length > 0) {
+        const firstQty = stock !== null && stock > 0 ? stock : 1;
+        item.lotes = mergeDuplicateBatchDates([{ fecha: fechaCaducidad, cantidad: firstQty }, ...extraRows]);
+        syncItemFromBatches(item);
+      } else if (Array.isArray(item.lotes) && item.lotes.length > 0) {
+        if (stock !== null && stock > 0) {
+          item.lotes = [{ fecha: fechaCaducidad, cantidad: stock }];
+        } else {
+          item.lotes = [];
+        }
+      }
 
       appendLog(
         item,
@@ -1590,14 +1723,7 @@
       showToast('Sin permiso para capturar fotos');
       return;
     }
-    state.camTargetMode = targetMode;
-    if (isMobileDevice()) {
-      // Synchronous click inside user tap gesture guarantees Android & iOS launch native camera
-      const inp = document.getElementById('nativeCameraInput');
-      inp.value = '';
-      inp.click();
-      return;
-    }
+    // Always open the 1:1 WebRTC live viewer first so phone camera watermarks are avoided
     startLiveCamera(targetMode);
   }
 
@@ -1791,6 +1917,38 @@
       })
       .join('');
 
+    const displayBatches = getItemBatches(item).length > 0
+      ? getItemBatches(item)
+      : (item.activo ? [{ fecha: item.fechaCaducidad || '', cantidad: item.stock !== null && item.stock !== undefined ? item.stock : 1 }] : []);
+
+    const batchesRowsHtml = displayBatches.map((b, idx) => {
+      const bexp = evaluateExpiry({ fechaCaducidad: b.fecha, activo: true });
+      return `
+        <div class="detail-batch-row">
+          <div class="detail-batch-info">
+            <span class="detail-batch-date">${escapeHtml(formatDateHuman(b.fecha))}</span>
+            <span class="state-pill ${bexp.code}" style="width:fit-content;">${escapeHtml(bexp.label)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="stepper">
+              ${can('stock.out') ? `<button type="button" class="step-btn" data-bact="dec" data-bidx="${idx}">−</button>` : ''}
+              <span class="step-val">${b.cantidad}</span>
+              ${can('stock.in') ? `<button type="button" class="step-btn" data-bact="inc" data-bidx="${idx}">+</button>` : ''}
+            </div>
+            ${can('stock.out') ? `<button type="button" class="extra-batch-del" data-bact="del" data-bidx="${idx}" title="Quitar lote">✕</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const addBatchFormHtml = (can('stock.in') || can('expiry.edit')) ? `
+      <div class="detail-batch-add-form">
+        <input type="date" id="detailNewBatchDate" aria-label="Fecha">
+        <input type="number" id="detailNewBatchQty" min="1" step="1" value="1" aria-label="Cantidad">
+        <button type="button" class="mini-btn accent" id="btnDetailAddBatch" style="height:36px;">+ Agregar</button>
+      </div>
+    ` : '';
+
     document.getElementById('detailModalBody').innerHTML = `
       ${imgHtml}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -1799,17 +1957,16 @@
           <strong>${item.activo ? 'Activo' : 'Inactivo'}</strong>
         </div>
         <div class="data-action-card">
-          <span class="kpi-label">Stock</span>
+          <span class="kpi-label">Stock total</span>
           <strong>${item.stock !== null && item.stock !== undefined ? item.stock : '—'}</strong>
         </div>
-        <div class="data-action-card">
-          <span class="kpi-label">Caducidad</span>
-          <strong>${escapeHtml(formatDateHuman(item.fechaCaducidad))}</strong>
+      </div>
+      <div>
+        <h4 style="margin:4px 0 8px;font-size:0.86rem;">Fechas / Lotes (${displayBatches.length})</h4>
+        <div class="detail-batches-wrap" id="detailBatchesList">
+          ${batchesRowsHtml || '<span class="log-detail">Sin lotes activos</span>'}
         </div>
-        <div class="data-action-card">
-          <span class="kpi-label">Proveedor</span>
-          <strong>${escapeHtml(item.proveedor || '—')}</strong>
-        </div>
+        ${addBatchFormHtml}
       </div>
       <div>
         <h4 style="margin:4px 0 8px;font-size:0.86rem;">Historial</h4>
@@ -2292,6 +2449,10 @@
       setFormActivoUI(false);
     });
     document.getElementById('fFecha').addEventListener('change', updateFormComputedExpiry);
+    document.getElementById('btnAddExtraBatchRow').addEventListener('click', () => {
+      if (!can('expiry.edit') && !can('stock.in')) return;
+      addExtraBatchRowUI('', '1');
+    });
 
     document.querySelectorAll('.qd-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2394,16 +2555,14 @@
     document.getElementById('btnToggleAspect').addEventListener('click', (e) => {
       const guide = document.getElementById('camFrameGuide');
       const hint = document.getElementById('camGuideHint');
-      if (state.camAspect === '16:10') {
+      if (state.camAspect === '1:1') {
         state.camAspect = '4:3';
         guide.classList.add('ratio-4-3');
         e.currentTarget.textContent = '4:3';
-        if (hint) hint.textContent = '';
       } else {
-        state.camAspect = '16:10';
+        state.camAspect = '1:1';
         guide.classList.remove('ratio-4-3');
-        e.currentTarget.textContent = '16:9';
-        if (hint) hint.textContent = '';
+        e.currentTarget.textContent = '1:1';
       }
     });
     document.getElementById('btnFallbackNativeFromModal').addEventListener('click', () => {
@@ -2486,7 +2645,62 @@
     });
 
     // Detail & Lightbox
-    document.getElementById('btnCloseDetailModal').addEventListener('click', () => {
+    document.getElementById('detailModalBody').addEventListener('click', async (e) => {
+      if (state.detailId === null) return;
+      const item = state.items.find((x) => x.id === state.detailId);
+      if (!item || !canAccessItem(item)) return;
+
+      const addBtn = e.target.closest('#btnDetailAddBatch');
+      if (addBtn) {
+        if (!can('stock.in') && !can('expiry.edit')) return;
+        const fechaVal = document.getElementById('detailNewBatchDate')?.value || '';
+        const qtyVal = Math.max(1, parseInt(document.getElementById('detailNewBatchQty')?.value, 10) || 1);
+        saveUndoSnapshot();
+        const cur = getItemBatches(item).length > 0
+          ? getItemBatches(item)
+          : (item.activo ? [{ fecha: item.fechaCaducidad || '', cantidad: item.stock !== null && item.stock !== undefined && item.stock > 0 ? item.stock : 1 }] : []);
+        cur.push({ fecha: fechaVal, cantidad: qtyVal });
+        item.lotes = cur;
+        syncItemFromBatches(item);
+        appendLog(item, 'surtido', `+${qtyVal} (${fechaVal || 'Sin fecha'})`);
+        await persistAll();
+        renderAll();
+        openDetailModal(item.id);
+        showToast('Lote agregado', true);
+        return;
+      }
+
+      const bactBtn = e.target.closest('[data-bact]');
+      if (!bactBtn) return;
+      const act = bactBtn.dataset.bact;
+      const idx = parseInt(bactBtn.dataset.bidx, 10);
+      if (isNaN(idx)) return;
+
+      const cur = getItemBatches(item).length > 0
+        ? getItemBatches(item)
+        : (item.activo ? [{ fecha: item.fechaCaducidad || '', cantidad: item.stock !== null && item.stock !== undefined && item.stock > 0 ? item.stock : 1 }] : []);
+      if (!cur[idx]) return;
+
+      saveUndoSnapshot();
+      if (act === 'inc' && can('stock.in')) {
+        cur[idx].cantidad += 1;
+      } else if (act === 'dec' && can('stock.out')) {
+        cur[idx].cantidad = Math.max(0, cur[idx].cantidad - 1);
+      } else if (act === 'del' && can('stock.out')) {
+        cur.splice(idx, 1);
+      } else {
+        return;
+      }
+
+      item.lotes = cur;
+      syncItemFromBatches(item);
+      appendLog(item, 'edicion', `Lotes actualizados · Stock: ${item.stock}`);
+      await persistAll();
+      renderAll();
+      openDetailModal(item.id);
+    });
+
+        document.getElementById('btnCloseDetailModal').addEventListener('click', () => {
       document.getElementById('detailModal').classList.remove('open');
     });
     document.getElementById('btnDetailEdit').addEventListener('click', () => {
