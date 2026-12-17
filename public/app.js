@@ -2318,15 +2318,7 @@
         document.getElementById('loginPass').value
       );
     });
-    document.querySelectorAll('[data-qlogin]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const u = btn.dataset.qlogin;
-        const p = btn.dataset.qpass;
-        document.getElementById('loginUser').value = u;
-        document.getElementById('loginPass').value = p;
-        await attemptLogin(u, p);
-      });
-    });
+
 
     // Users & Permissions Modal
     document.getElementById('btnOpenUsersModal').addEventListener('click', openUsersModal);
