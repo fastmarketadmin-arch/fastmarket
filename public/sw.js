@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fastmarket-static-v3';
+const CACHE_NAME = 'fastmarket-static-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -62,5 +62,65 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(req))
+  );
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Alerta Fast Market',
+    body: 'Tienes productos próximos a caducar. Toca para revisar.',
+    tag: 'fastmarket-expiry',
+    renotify: true,
+    urgent: false,
+    url: './?tab=caducar'
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        payload = { ...payload, ...parsed };
+      }
+    } catch (_) {
+      try {
+        payload.body = event.data.text() || payload.body;
+      } catch (_2) {}
+    }
+  }
+
+  const options = {
+    body: payload.body,
+    icon: './brand/app-icon-192.png',
+    badge: './brand/favicon-64.png',
+    tag: payload.tag || 'fastmarket-expiry',
+    renotify: Boolean(payload.renotify),
+    requireInteraction: Boolean(payload.urgent),
+    vibrate: payload.urgent ? [220, 100, 220, 100, 260] : [180, 90, 180],
+    data: {
+      url: payload.url || './?tab=caducar',
+      tab: 'caducar'
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(payload.title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './?tab=caducar';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url && 'focus' in client) {
+          client.postMessage({ type: 'FAST_MARKET_OPEN_TAB', tab: 'caducar' });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    })
   );
 });

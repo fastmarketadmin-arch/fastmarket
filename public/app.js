@@ -240,6 +240,7 @@
     hideLoginScreen();
     applyPermissionVisibility();
     renderAll();
+    syncExistingPushSubscription(true).then(() => maybeFireLocalOpenNotification());
     showToast(`Bienvenido, ${account.displayName || account.username}`);
     return true;
   }
@@ -250,6 +251,418 @@
     document.getElementById('usersModal').classList.remove('open');
     document.getElementById('loginPass').value = '';
     showLoginScreen();
+  }
+
+  /* -------------------- Web Push + Local Alert + iOS Install Engine -------------------- */
+  const KEY_PUSH_BANNER_HIDE = 'fastmarket_hide_push_banner_v14';
+  const KEY_LOCAL_NOTIF_LOG = 'fastmarket_local_notif_log_v14';
+  let swRegistrationRef = null;
+  let activePushSub = null;
+  let pushBusy = false;
+
+  function isIosDevice() {
+    const ua = navigator.userAgent || '';
+    const iOS = /iPad|iPhone|iPod/.test(ua);
+    const iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    return iOS || iPadOS;
+  }
+
+  function isStandalonePwa() {
+    return Boolean(
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isWebPushSupported() {
+    return Boolean('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  async function ensureSwReady() {
+    if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return null;
+    if (swRegistrationRef) return swRegistrationRef;
+    try {
+      swRegistrationRef = await navigator.serviceWorker.register('./sw.js');
+      await navigator.serviceWorker.ready;
+      return swRegistrationRef;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function syncExistingPushSubscription(registerWithServer = false) {
+    if (!isWebPushSupported()) {
+      activePushSub = null;
+      refreshPushUiState();
+      return null;
+    }
+    const reg = await ensureSwReady();
+    if (!reg || !reg.pushManager) {
+      activePushSub = null;
+      refreshPushUiState();
+      return null;
+    }
+    try {
+      activePushSub = await reg.pushManager.getSubscription();
+      if (activePushSub && registerWithServer && state.currentUser && !state.currentUser.isGuest) {
+        await fetch('/api/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'subscribe',
+            subscription: activePushSub.toJSON(),
+            username: state.currentUser.username,
+            role: state.currentUser.role,
+            empresa: state.currentUser.empresa || '',
+            deviceLabel: isIosDevice() ? 'iOS PWA' : 'Móvil/Web'
+          })
+        }).catch(() => {});
+      }
+    } catch (_) {
+      activePushSub = null;
+    }
+    refreshPushUiState();
+    return activePushSub;
+  }
+
+  function refreshPushUiState() {
+    const u = state.currentUser;
+    const bellDot = document.getElementById('pushBellDot');
+    const banner = document.getElementById('pushSmartBanner');
+    const bannerTitle = document.getElementById('pushSmartBannerTitle');
+    const bannerDesc = document.getElementById('pushSmartBannerDesc');
+    const bannerBtn = document.getElementById('btnSmartBannerAction');
+
+    const statusText = document.getElementById('pushStatusText');
+    const statusBadge = document.getElementById('pushStatusBadge');
+    const iosGuide = document.getElementById('iosInstallGuide');
+    const toggleBtn = document.getElementById('btnTogglePushSub');
+    const secRow = document.getElementById('pushSecondaryActions');
+    const bcastBtn = document.getElementById('btnBroadcastPushNow');
+
+    const visibleAlertCount = u
+      ? state.items.filter((i) => i.activo && canAccessItem(i) && evaluateExpiry(i).inAlertWindow).length
+      : 0;
+
+    if (bellDot) {
+      if (activePushSub) {
+        bellDot.style.display = 'inline-block';
+        bellDot.className = visibleAlertCount > 0 ? 'push-bell-dot' : 'push-bell-dot is-active-ok';
+      } else if (visibleAlertCount > 0) {
+        bellDot.style.display = 'inline-block';
+        bellDot.className = 'push-bell-dot';
+      } else {
+        bellDot.style.display = 'none';
+      }
+    }
+
+    const iosNeedsInstall = isIosDevice() && !isStandalonePwa();
+    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+
+    if (iosNeedsInstall) {
+      if (iosGuide) iosGuide.style.display = 'block';
+      if (statusBadge) {
+        statusBadge.textContent = 'Instalar en inicio';
+        statusBadge.className = 'psc-badge warn';
+      }
+      if (statusText) {
+        statusText.textContent = 'Agrega Fast Market a tu pantalla de inicio en Safari para desbloquear notificaciones en iPhone.';
+      }
+      if (toggleBtn) {
+        toggleBtn.style.display = 'none';
+      }
+      if (secRow) secRow.style.display = 'none';
+    } else if (!isWebPushSupported()) {
+      if (iosGuide) iosGuide.style.display = isIosDevice() ? 'block' : 'none';
+      if (statusBadge) {
+        statusBadge.textContent = 'No compatible';
+        statusBadge.className = 'psc-badge';
+      }
+      if (statusText) {
+        statusText.textContent = isIosDevice()
+          ? 'Requiere iOS 16.4+ y abrir la app desde el ícono en pantalla de inicio.'
+          : 'Este navegador no soporta notificaciones Push en segundo plano.';
+      }
+      if (toggleBtn) toggleBtn.style.display = 'none';
+      if (secRow) secRow.style.display = 'none';
+    } else if (perm === 'denied') {
+      if (iosGuide) iosGuide.style.display = 'none';
+      if (statusBadge) {
+        statusBadge.textContent = 'Bloqueadas';
+        statusBadge.className = 'psc-badge warn';
+      }
+      if (statusText) {
+        statusText.textContent = 'Permiso bloqueado en el teléfono. Habilita Notificaciones en Ajustes del navegador o del sistema.';
+      }
+      if (toggleBtn) toggleBtn.style.display = 'none';
+      if (secRow) secRow.style.display = 'none';
+    } else if (activePushSub) {
+      if (iosGuide) iosGuide.style.display = 'none';
+      if (statusBadge) {
+        statusBadge.textContent = 'Activas';
+        statusBadge.className = 'psc-badge on';
+      }
+      if (statusText) {
+        statusText.textContent = 'Este dispositivo recibe alertas 2 veces al día y en movimientos con riesgo de caducidad.';
+      }
+      if (toggleBtn) {
+        toggleBtn.style.display = 'inline-flex';
+        toggleBtn.className = 'btn-secondary';
+        toggleBtn.textContent = 'Desactivar en este celular';
+      }
+      if (secRow) {
+        secRow.style.display = 'grid';
+        const showAdminBcast = isAdmin();
+        if (bcastBtn) bcastBtn.style.display = showAdminBcast ? 'inline-flex' : 'none';
+        secRow.className = showAdminBcast ? 'psc-sec-row' : 'psc-sec-row single-col';
+      }
+    } else {
+      if (iosGuide) iosGuide.style.display = 'none';
+      if (statusBadge) {
+        statusBadge.textContent = 'Inactivo';
+        statusBadge.className = 'psc-badge';
+      }
+      if (statusText) {
+        statusText.textContent = 'Actívalas para recibir avisos en tu celular aunque la app esté cerrada.';
+      }
+      if (toggleBtn) {
+        toggleBtn.style.display = 'inline-flex';
+        toggleBtn.className = 'btn-primary';
+        toggleBtn.textContent = 'Activar alertas en este celular';
+      }
+      if (secRow) secRow.style.display = 'none';
+    }
+
+    // Smart top banner (non-intrusive, dismissible, hidden for guests or once subscribed)
+    if (banner) {
+      const dismissed = sessionStorage.getItem(KEY_PUSH_BANNER_HIDE) === '1' || localStorage.getItem(KEY_PUSH_BANNER_HIDE) === '1';
+      if (!u || u.isGuest || activePushSub || dismissed || perm === 'denied') {
+        banner.style.display = 'none';
+      } else if (iosNeedsInstall) {
+        banner.className = 'push-smart-banner ios-mode';
+        bannerTitle.textContent = 'Instala Fast Market en tu iPhone';
+        bannerDesc.textContent = 'Toca Compartir ↑ y "Agregar a pantalla de inicio" para recibir notificaciones de caducidad.';
+        bannerBtn.textContent = 'Ver pasos';
+        banner.style.display = 'flex';
+      } else if (isWebPushSupported()) {
+        banner.className = 'push-smart-banner';
+        bannerTitle.textContent = 'Activa notificaciones de caducidad';
+        bannerDesc.textContent = 'Recibe avisos en tu celular 2 veces al día y al registrar lotes por vencer.';
+        bannerBtn.textContent = 'Activar';
+        banner.style.display = 'flex';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+  }
+
+  async function togglePushSubscription() {
+    if (pushBusy) return;
+    if (isIosDevice() && !isStandalonePwa()) {
+      document.getElementById('thresholdModal').classList.add('open');
+      refreshPushUiState();
+      return;
+    }
+    if (!isWebPushSupported()) {
+      showToast('Este navegador no soporta notificaciones Push');
+      return;
+    }
+
+    pushBusy = true;
+    const toggleBtn = document.getElementById('btnTogglePushSub');
+    if (toggleBtn) toggleBtn.disabled = true;
+
+    try {
+      const reg = await ensureSwReady();
+      if (!reg || !reg.pushManager) {
+        showToast('No se pudo inicializar el servicio de alertas');
+        return;
+      }
+
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        const ep = existing.endpoint;
+        await existing.unsubscribe().catch(() => {});
+        activePushSub = null;
+        await fetch('/api/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'unsubscribe',
+            endpoint: ep,
+            username: state.currentUser ? state.currentUser.username : 'user'
+          })
+        }).catch(() => {});
+        refreshPushUiState();
+        showToast('Alertas desactivadas en este dispositivo');
+        return;
+      }
+
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        refreshPushUiState();
+        showToast('Debes permitir notificaciones en tu teléfono');
+        return;
+      }
+
+      const keyResp = await fetch('/api/push', { method: 'GET', cache: 'no-store' });
+      const keyData = await keyResp.json().catch(() => null);
+      if (!keyData || !keyData.ready || !keyData.publicKey) {
+        showToast('Conecta Supabase en Vercel para activar Push en segundo plano');
+        refreshPushUiState();
+        return;
+      }
+
+      const newSub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+
+      const subResp = await fetch('/api/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'subscribe',
+          subscription: newSub.toJSON(),
+          username: state.currentUser ? state.currentUser.username : 'user',
+          role: state.currentUser ? state.currentUser.role : 'lectura',
+          empresa: (state.currentUser && state.currentUser.empresa) || '',
+          deviceLabel: isIosDevice() ? 'iOS PWA' : 'Móvil/Web'
+        })
+      });
+
+      if (!subResp.ok) {
+        showToast('Error al guardar suscripción en la nube');
+        return;
+      }
+
+      activePushSub = newSub;
+      refreshPushUiState();
+      showToast('¡Alertas activadas en este celular!');
+
+      // Send an immediate confirmation / summary push right away
+      await sendTestPushToMyDevice(true);
+    } catch (_) {
+      showToast('No se pudieron activar las notificaciones en este dispositivo');
+    } finally {
+      pushBusy = false;
+      if (toggleBtn) toggleBtn.disabled = false;
+      refreshPushUiState();
+    }
+  }
+
+  async function sendTestPushToMyDevice(silentToast = false) {
+    if (!activePushSub) {
+      await syncExistingPushSubscription(false);
+    }
+    if (!activePushSub) {
+      showToast('Primero activa las alertas en este celular');
+      return;
+    }
+    try {
+      const resp = await fetch('/api/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          subscription: activePushSub.toJSON(),
+          username: state.currentUser ? state.currentUser.username : 'admin',
+          role: state.currentUser ? state.currentUser.role : 'admin',
+          empresa: (state.currentUser && state.currentUser.empresa) || ''
+        })
+      });
+      const out = await resp.json().catch(() => ({}));
+      if (out && out.ok && !silentToast) {
+        showToast('Notificación de prueba enviada');
+      } else if (!out.ok && !silentToast) {
+        showToast('No llegó la prueba; intenta desactivar y volver a activar');
+      }
+    } catch (_) {
+      if (!silentToast) showToast('Error de red al enviar prueba');
+    }
+  }
+
+  async function broadcastManualPushAlert() {
+    if (!isAdmin()) return;
+    try {
+      const resp = await fetch('/api/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'broadcast',
+          username: state.currentUser ? state.currentUser.username : 'admin'
+        })
+      });
+      const out = await resp.json().catch(() => ({}));
+      if (out && out.sent > 0) {
+        showToast(`Alerta enviada a ${out.sent} dispositivo(s)`);
+      } else if (out && out.reason === 'no_risk_items') {
+        showToast('No hay productos por caducar en este momento');
+      } else {
+        showToast('No hay dispositivos suscritos o sin lotes en alerta');
+      }
+    } catch (_) {
+      showToast('Error al enviar aviso general');
+    }
+  }
+
+  async function maybeFireLocalOpenNotification() {
+    // Option 1 local fallback: fires at most 2x/day (morning & afternoon) or on new local risk items when Notification permission is granted and Web Push subscription isn't handling it
+    if (!state.currentUser || state.currentUser.isGuest) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (activePushSub) return; // Server Web Push already handles 2x/day + movement pushes cleanly
+
+    const riskItems = state.items.filter((i) => i.activo && canAccessItem(i) && evaluateExpiry(i).inAlertWindow);
+    if (!riskItems.length) return;
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const slot = now.getHours() < 15 ? 'am' : 'pm';
+    const sig = `${todayKey}-${slot}-${riskItems.map((i) => `${i.id}:${i.fechaCaducidad}`).join(',')}`;
+
+    let prevSig = '';
+    try {
+      prevSig = localStorage.getItem(KEY_LOCAL_NOTIF_LOG) || '';
+    } catch (_) {}
+    if (prevSig === sig) return;
+
+    try {
+      localStorage.setItem(KEY_LOCAL_NOTIF_LOG, sig);
+    } catch (_) {}
+
+    const expiredCount = riskItems.filter((i) => evaluateExpiry(i).code === 'expired').length;
+    const soonCount = riskItems.length - expiredCount;
+    const parts = [];
+    if (expiredCount > 0) parts.push(`${expiredCount} caducado(s)`);
+    if (soonCount > 0) parts.push(`${soonCount} próximo(s) a vencer`);
+
+    const title = `⚠️ Fast Market: ${parts.join(' · ')}`;
+    const body = riskItems
+      .slice(0, 3)
+      .map((i) => `${i.nombre} (${evaluateExpiry(i).label})`)
+      .join(', ');
+
+    const reg = await ensureSwReady();
+    if (reg && reg.showNotification) {
+      reg.showNotification(title, {
+        body,
+        icon: './brand/app-icon-192.png',
+        badge: './brand/favicon-64.png',
+        tag: `fm-local-${todayKey}-${slot}`,
+        data: { url: './?tab=caducar', tab: 'caducar' }
+      }).catch(() => {});
+    }
   }
 
   function applyPermissionVisibility() {
@@ -289,9 +702,15 @@
     document.getElementById('btnSearchCamera').style.display = canCreate && canPhoto ? 'inline-flex' : 'none';
     document.getElementById('mobileFabCluster').style.display = (canCreate || canPhoto) ? '' : 'none';
 
-    // Threshold & Data buttons
-    document.getElementById('btnOpenThreshold').style.display = can('threshold.edit') ? 'inline-flex' : 'none';
-    document.getElementById('thresholdQuickBtnsWrap').style.display = can('threshold.edit') ? 'flex' : 'none';
+    // Threshold & Alerts Bell button (all logged-in accounts can configure notifications; only threshold.edit can change days)
+    const canEditDays = can('threshold.edit');
+    document.getElementById('btnOpenThreshold').style.display = u.isGuest ? 'none' : 'inline-flex';
+    document.getElementById('thresholdQuickBtnsWrap').style.display = canEditDays ? 'flex' : 'none';
+    const threshCfgSec = document.getElementById('thresholdConfigSection');
+    if (threshCfgSec) threshCfgSec.style.display = canEditDays ? 'flex' : 'none';
+    const btnSaveThresh = document.getElementById('btnSaveThreshold');
+    if (btnSaveThresh) btnSaveThresh.style.display = canEditDays ? 'inline-flex' : 'none';
+    refreshPushUiState();
 
     const canAnyData = can('data.export') || can('excel.read') || can('data.import');
     document.getElementById('btnOpenDataModal').style.display = canAnyData ? 'inline-flex' : 'none';
@@ -766,6 +1185,7 @@
     document.getElementById('headerSubStats').textContent =
       `Inventario · ${activeItems.length} activos`;
     document.getElementById('thresholdPillLabel').textContent = `${state.diasAviso}d`;
+    refreshPushUiState();
 
     ['dBadgeActivos', 'mBadgeActivos'].forEach((id) => {
       document.getElementById(id).textContent = activeItems.length;
@@ -2708,14 +3128,30 @@
       document.getElementById('galleryFileInput').click();
     });
 
-    // Threshold Modal
+    // Threshold & Push Alerts Modal
     function openThresholdModal() {
-      if (!can('threshold.edit')) return;
+      if (!state.currentUser || state.currentUser.isGuest) return;
       document.getElementById('thresholdRange').value = Math.min(120, state.diasAviso);
       document.getElementById('thresholdNumberInput').value = state.diasAviso;
       document.getElementById('thresholdPreviewVal').textContent = `${state.diasAviso} días`;
+      syncExistingPushSubscription(false);
+      refreshPushUiState();
       document.getElementById('thresholdModal').classList.add('open');
     }
+    document.getElementById('btnTogglePushSub').addEventListener('click', togglePushSubscription);
+    document.getElementById('btnTestPushNow').addEventListener('click', () => sendTestPushToMyDevice(false));
+    document.getElementById('btnBroadcastPushNow').addEventListener('click', broadcastManualPushAlert);
+    document.getElementById('btnSmartBannerAction').addEventListener('click', () => {
+      if (isIosDevice() && !isStandalonePwa()) {
+        openThresholdModal();
+      } else {
+        togglePushSubscription();
+      }
+    });
+    document.getElementById('btnSmartBannerDismiss').addEventListener('click', () => {
+      sessionStorage.setItem(KEY_PUSH_BANNER_HIDE, '1');
+      document.getElementById('pushSmartBanner').style.display = 'none';
+    });
     document.getElementById('btnOpenThreshold').addEventListener('click', openThresholdModal);
     document.getElementById('btnCloseThresholdModal').addEventListener('click', () => {
       document.getElementById('thresholdModal').classList.remove('open');
@@ -3002,17 +3438,34 @@
       }
     } catch (_) {}
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedTab = urlParams.get('tab');
+
     if (restoredAccount) {
       state.currentUser = restoredAccount;
       hideLoginScreen();
       applyPermissionVisibility();
+      if (requestedTab === 'caducar' && can('caducar.view')) {
+        switchTab('caducar');
+      }
       renderAll();
     } else {
       showLoginScreen();
     }
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        if (ev.data && ev.data.type === 'FAST_MARKET_OPEN_TAB' && ev.data.tab) {
+          if (state.currentUser && can(`${ev.data.tab}.view`)) {
+            switchTab(ev.data.tab);
+            renderAll();
+          }
+        }
+      });
+      ensureSwReady().then(() => {
+        syncExistingPushSubscription(Boolean(restoredAccount && !restoredAccount.isGuest))
+          .then(() => maybeFireLocalOpenNotification());
+      });
     }
   }
 

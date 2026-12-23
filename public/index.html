@@ -66,9 +66,10 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="pill-btn alert-pill" id="btnOpenThreshold" title="Días de aviso">
+        <button type="button" class="pill-btn alert-pill" id="btnOpenThreshold" title="Alertas y caducidad">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span id="thresholdPillLabel">15d</span>
+          <span id="pushBellDot" class="push-bell-dot" style="display:none;"></span>
         </button>
         <button type="button" class="pill-btn" id="btnOpenDataModal" title="Datos">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -123,6 +124,16 @@
 
   <!-- Main Screens -->
   <main class="main-container">
+    <div id="pushSmartBanner" class="push-smart-banner" style="display:none;">
+      <div class="psb-text">
+        <strong id="pushSmartBannerTitle">Alertas de caducidad</strong>
+        <span id="pushSmartBannerDesc"></span>
+      </div>
+      <div class="psb-actions">
+        <button type="button" class="mini-btn accent" id="btnSmartBannerAction">Activar</button>
+        <button type="button" class="psb-close" id="btnSmartBannerDismiss" aria-label="Ocultar">✕</button>
+      </div>
+    </div>
     <!-- Hidden hook kept only for JS compatibility, no noisy banner -->
     <div id="supplierModeBanner" style="display:none;"><span id="supplierBannerText"></span><button type="button" id="btnSupplierQuickNew"></button></div>
 
@@ -391,32 +402,63 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Días de aviso -->
+  <!-- MODAL 3: Alertas Push y Días de aviso -->
   <div class="modal-backdrop" id="thresholdModal" aria-hidden="true">
     <div class="modal-sheet modal-compact" role="dialog" aria-labelledby="thresholdModalTitle">
       <div class="modal-head">
-        <h2 class="modal-title" id="thresholdModalTitle">Aviso de caducidad</h2>
+        <h2 class="modal-title" id="thresholdModalTitle">Alertas y caducidad</h2>
         <button type="button" class="close-btn" id="btnCloseThresholdModal" aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body">
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
-          <button type="button" class="btn-secondary preset-days-btn" data-preset="7">7d</button>
-          <button type="button" class="btn-secondary preset-days-btn" data-preset="15">15d</button>
-          <button type="button" class="btn-secondary preset-days-btn" data-preset="21">21d</button>
-          <button type="button" class="btn-secondary preset-days-btn" data-preset="30">30d</button>
+        <div class="push-settings-card" id="pushSettingsCard">
+          <div class="psc-header">
+            <div>
+              <strong class="psc-title">Notificaciones en este celular</strong>
+              <p class="psc-sub" id="pushStatusText">Comprobando estado...</p>
+            </div>
+            <span class="psc-badge" id="pushStatusBadge">Inactivo</span>
+          </div>
+
+          <div class="ios-install-guide" id="iosInstallGuide" style="display:none;">
+            <strong>Cómo activar alertas en iPhone / iPad:</strong>
+            <ol>
+              <li>Abre esta página en <strong>Safari</strong> y toca <strong>Compartir</strong> (cuadro con flecha <strong>↑</strong>).</li>
+              <li>Toca <strong>Agregar a pantalla de inicio</strong>.</li>
+              <li>Abre <strong>Fast Market</strong> desde el nuevo ícono en tu inicio y presiona <strong>Activar alertas</strong> aquí.</li>
+            </ol>
+          </div>
+
+          <div class="psc-actions" id="pushActionButtons">
+            <button type="button" class="btn-primary" id="btnTogglePushSub" style="width:100%;">Activar alertas en este celular</button>
+            <div class="psc-sec-row" id="pushSecondaryActions" style="display:none;">
+              <button type="button" class="btn-secondary" id="btnTestPushNow">Probar alerta</button>
+              <button type="button" class="btn-secondary" id="btnBroadcastPushNow" style="display:none;">Avisar a todos</button>
+            </div>
+          </div>
+          <p class="psc-hint" id="pushScheduleHint">Recibe alertas 2 veces al día (mañana y tarde) y cuando se registre un lote próximo a caducar.</p>
         </div>
-        <div class="field">
-          <label for="thresholdRange">Días antes: <strong id="thresholdPreviewVal" style="color:var(--brand-dark);">15 días</strong></label>
-          <input type="range" id="thresholdRange" min="1" max="120" value="15" style="width:100%;accent-color:var(--brand);">
-        </div>
-        <div class="field">
-          <label for="thresholdNumberInput">Días</label>
-          <input type="number" id="thresholdNumberInput" class="input-ctrl" min="1" max="365" value="15">
+
+        <div id="thresholdConfigSection" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:0.82rem;font-weight:800;color:var(--text-muted);padding-top:4px;">Anticipación de aviso</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+            <button type="button" class="btn-secondary preset-days-btn" data-preset="7">7d</button>
+            <button type="button" class="btn-secondary preset-days-btn" data-preset="15">15d</button>
+            <button type="button" class="btn-secondary preset-days-btn" data-preset="21">21d</button>
+            <button type="button" class="btn-secondary preset-days-btn" data-preset="30">30d</button>
+          </div>
+          <div class="field">
+            <label for="thresholdRange">Días antes: <strong id="thresholdPreviewVal" style="color:var(--brand-dark);">15 días</strong></label>
+            <input type="range" id="thresholdRange" min="1" max="120" value="15" style="width:100%;accent-color:var(--brand);">
+          </div>
+          <div class="field">
+            <label for="thresholdNumberInput">Días</label>
+            <input type="number" id="thresholdNumberInput" class="input-ctrl" min="1" max="365" value="15">
+          </div>
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-secondary" id="btnCancelThreshold">Cancelar</button>
-        <button type="button" class="btn-primary" id="btnSaveThreshold">Guardar</button>
+        <button type="button" class="btn-secondary" id="btnCancelThreshold">Cerrar</button>
+        <button type="button" class="btn-primary" id="btnSaveThreshold">Guardar días</button>
       </div>
     </div>
   </div>

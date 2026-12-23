@@ -6,5 +6,8 @@ create table if not exists public.fast_market_store (
   updated_at timestamptz not null default now()
 );
 
--- Bloquea acceso directo desde navegadores; solo el servidor de Vercel (service_role) puede leer/escribir
 alter table public.fast_market_store enable row level security;
+
+grant usage on schema public to service_role;
+grant all privileges on table public.fast_market_store to service_role;
+notify pgrst, 'reload schema';

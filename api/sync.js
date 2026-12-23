@@ -1,3 +1,10 @@
+import {
+  getSupabaseEnv,
+  buildSupabaseHeaders,
+  readStoreMap,
+  evaluateAndSendAutoPushes
+} from './_push-core.js';
+
 export const config = {
   api: {
     bodyParser: {
@@ -5,25 +12,6 @@ export const config = {
     }
   }
 };
-
-function getSupabaseEnv() {
-  const url = (
-    process.env.SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    ''
-  )
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/rest\/v1$/i, '')
-    .replace(/\/+$/, '');
-
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_SECRET_KEY ||
-    ''
-  ).trim();
-  return { url, key };
-}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -39,11 +27,7 @@ export default async function handler(req, res) {
   }
 
   const restEndpoint = `${url}/rest/v1/fast_market_store`;
-  const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    'Content-Type': 'application/json'
-  };
+  const headers = buildSupabaseHeaders(key);
 
   if (req.method === 'GET') {
     try {
@@ -84,6 +68,14 @@ export default async function handler(req, res) {
       const map = {};
       for (const row of Array.isArray(rows) ? rows : []) {
         map[row.key] = row.data;
+      }
+
+      if (Array.isArray(map.push_subs) && map.push_subs.length > 0) {
+        await evaluateAndSendAutoPushes({
+          map,
+          trigger: 'sync_get',
+          actor: 'auto-slot'
+        }).catch(() => {});
       }
 
       return res.status(200).json({
@@ -143,8 +135,19 @@ export default async function handler(req, res) {
         });
       }
 
+      if (Array.isArray(body.items) || (body.settings && typeof body.settings === 'object')) {
+        const store = await readStoreMap(['catalog', 'users', 'settings', 'vapid_keys', 'push_subs', 'push_log']).catch(() => ({ ok: false }));
+        if (store && store.ok) {
+          await evaluateAndSendAutoPushes({
+            map: store.map,
+            trigger: 'sync_post',
+            actor
+          }).catch(() => {});
+        }
+      }
+
       return res.status(200).json({ cloud: true, savedAt: nowIso });
-    } catch (err) {
+    } catch (_) {
       return res.status(502).json({ cloud: false, error: 'Error de red al guardar en Supabase' });
     }
   }

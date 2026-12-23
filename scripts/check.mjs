@@ -9,7 +9,10 @@ const requiredFiles = [
   'public/seed-data.js',
   'public/manifest.json',
   'public/sw.js',
-  'api/sync.js'
+  'api/_push-core.js',
+  'api/sync.js',
+  'api/push.js',
+  'api/push-cron.js'
 ];
 
 for (const file of requiredFiles) {
@@ -18,9 +21,17 @@ for (const file of requiredFiles) {
   }
 }
 
-for (const jsFile of ['public/permissions.js', 'public/app.js', 'public/seed-data.js', 'public/sw.js',
-  'api/sync.js']) {
+for (const jsFile of [
+  'public/permissions.js',
+  'public/app.js',
+  'public/seed-data.js',
+  'public/sw.js',
+  'api/_push-core.js',
+  'api/sync.js',
+  'api/push.js',
+  'api/push-cron.js'
+]) {
   execFileSync(process.execPath, ['--check', jsFile], { stdio: 'inherit' });
 }
 
-console.log('Inventario Fast Market v2 (con usuarios y permisos) listo para despliegue.');
+console.log('Inventario Fast Market v14 (Supabase + Notificaciones Push + iOS PWA) listo para despliegue.');
