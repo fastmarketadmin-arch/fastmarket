@@ -301,20 +301,26 @@
     }
   }
 
+  let pushChecked = false;
+
   async function syncExistingPushSubscription(registerWithServer = false) {
     if (!isWebPushSupported()) {
+      pushChecked = true;
       activePushSub = null;
       refreshPushUiState();
       return null;
     }
     const reg = await ensureSwReady();
     if (!reg || !reg.pushManager) {
+      pushChecked = true;
       activePushSub = null;
       refreshPushUiState();
       return null;
     }
     try {
       activePushSub = await reg.pushManager.getSubscription();
+      pushChecked = true;
+      refreshPushUiState();
       if (activePushSub && registerWithServer && state.currentUser && !state.currentUser.isGuest) {
         await fetch('/api/push', {
           method: 'POST',
@@ -332,6 +338,7 @@
     } catch (_) {
       activePushSub = null;
     }
+    pushChecked = true;
     refreshPushUiState();
     return activePushSub;
   }
@@ -447,7 +454,7 @@
     // Smart top banner (non-intrusive, dismissible, hidden for guests or once subscribed)
     if (banner) {
       const dismissed = sessionStorage.getItem(KEY_PUSH_BANNER_HIDE) === '1' || localStorage.getItem(KEY_PUSH_BANNER_HIDE) === '1';
-      if (!u || u.isGuest || activePushSub || dismissed || perm === 'denied') {
+      if (!pushChecked || !u || u.isGuest || activePushSub || dismissed || perm === 'denied') {
         banner.style.display = 'none';
       } else if (iosNeedsInstall) {
         banner.className = 'push-smart-banner ios-mode';

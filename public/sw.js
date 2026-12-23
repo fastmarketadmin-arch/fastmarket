@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fastmarket-static-v16';
+const CACHE_NAME = 'fastmarket-static-v17';
 const CORE_ASSETS = [
   './',
   './index.html',
