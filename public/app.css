@@ -2693,3 +2693,100 @@ body.any-modal-open .fab-cluster {
   gap: 4px;
   line-height: 1.35;
 }
+
+/* ==================== V15: REDISEÑO "ANAQUEL" ==================== */
+:root{
+  --bg:#EEF2EC;--surface-soft:#F5F8F3;--border:#DFE6DC;--border-strong:#C5D1C3;
+  --text:#14261A;--text-muted:#56685B;--forest:#1C4A29;--lime:#C9EA6B;
+  --radius-sm:10px;--radius-md:14px;--radius-lg:20px;--radius-xl:28px;
+  --shadow-sm:0 1px 2px rgba(20,38,26,.07);--shadow-md:0 10px 24px -12px rgba(20,38,26,.28);
+  --display:'Bricolage Grotesque','Figtree',system-ui,sans-serif;
+}
+html,body{font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.brand-title,.modal-title,.p-name,.kpi-val,.cam-pill{font-family:var(--display);letter-spacing:-.01em}
+
+/* Encabezado verde */
+.topbar{background:var(--forest);border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.topbar .brand-title{color:#fff;font-size:1.25rem}
+.topbar .brand-sub{color:#B9D3BC}
+.topbar .brand-logo-card{background:#fff;border:0;border-radius:14px}
+.topbar .pill-btn,.topbar .user-pill-btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;min-height:38px;border-radius:12px}
+
+/* Resumen */
+.kpi-card{border:0;border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:12px 14px;text-align:left;align-items:flex-start}
+.kpi-val{font-size:2rem;line-height:1.05;font-weight:800}
+.kpi-label{font-size:.8rem;font-weight:600;text-transform:none;letter-spacing:0}
+.kpi-card[data-ikpi="all"],.kpi-card.kpi-valid,.kpi-card.kpi-warn,.kpi-card.kpi-danger{border:0}
+.kpi-card.kpi-warn{background:#FFF3D6}.kpi-card.kpi-danger{background:#FDE7E4}
+.kpi-card.active-filter{outline:2.5px solid var(--forest);outline-offset:-2.5px}
+
+/* Filtros */
+.chip{border-radius:999px;min-height:38px;font-weight:600}
+.chip.active{background:var(--forest);border-color:var(--forest);color:#fff}
+.sort-trigger-btn{border-radius:999px;min-height:38px}
+.search-input{border-radius:16px;min-height:48px}
+
+/* Tarjetas de producto */
+.p-card,.p-card.status-expired,.p-card.status-urgent,.p-card.status-warning,.p-card.status-valid{border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-md)}
+.p-card.status-expired{border-color:#F2B8B2;background:linear-gradient(#FFF6F5,#fff 55%)}
+.p-card.status-urgent{border-color:#F7C9A0}
+.p-thumb-wrap{width:96px;height:96px;border-radius:16px;border:0}
+.p-name{font-size:1.08rem;font-weight:700;line-height:1.2}
+.p-id{color:var(--text-light)}
+/* Estado como etiqueta de precio de anaquel */
+.p-card .state-pill{border:0;border-radius:4px 8px 8px 4px;padding:4px 9px 4px 16px;position:relative;font-weight:700}
+.p-card .state-pill::before{content:"";position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px currentColor}
+.life-track{height:5px;border-radius:99px;overflow:hidden}
+.stepper{border-radius:14px}
+.step-btn{min-width:38px;min-height:38px}
+
+/* Ventanas, botones y login */
+.modal-sheet{border-radius:28px 28px 0 0}
+@media(min-width:640px){.modal-sheet{border-radius:28px}}
+.btn-primary{background:var(--forest);border-radius:14px;min-height:46px}
+.input-ctrl{border-radius:14px;min-height:46px}
+.auth-screen{background:var(--forest)}
+.auth-card{border-radius:28px;border:0}
+.toast-bar{border-radius:16px}
+:focus-visible{outline:3px solid #7FA83A;outline-offset:2px}
+
+/* ===== App del teléfono ===== */
+@media(max-width:819px){
+  body{padding-bottom:calc(168px + var(--safe-bottom))}
+  .topbar{border-radius:0 0 24px 24px;box-shadow:0 10px 22px -14px rgba(20,38,26,.6)}
+  .topbar-inner{padding-top:12px;padding-bottom:14px}
+
+  /* Barra inferior flotante */
+  .bottom-nav{left:12px;right:12px;bottom:calc(10px + var(--safe-bottom));padding:6px;background:var(--forest);border:0;border-radius:24px;box-shadow:0 16px 30px -10px rgba(20,38,26,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .b-nav-btn{color:#BFD5C2;border-radius:18px;min-height:54px;justify-content:center;transition:background .2s,color .2s}
+  .b-nav-btn.active{background:var(--lime);color:#14261A}
+
+  /* Botones Foto / Nuevo */
+  .fab-cluster{right:16px;bottom:calc(88px + var(--safe-bottom))}
+  .fab-split-pill{height:56px;padding:4px;gap:4px;background:#fff;border:1px solid var(--border);box-shadow:0 14px 30px -8px rgba(20,38,26,.4)}
+  .fab-split-pill .fab-camera{background:#EAF1E6;color:var(--forest);border-radius:999px!important}
+  .fab-split-pill .fab-add{background:var(--brand);border-radius:999px!important}
+}
+@media(prefers-reduced-motion:reduce){.b-nav-btn,.fab-cluster{transition:none}}
+@media(max-width:480px){
+  #btnOpenDataModal span{display:none}
+  .topbar .brand-title{font-size:1.15rem;white-space:nowrap}
+  .topbar .brand-sub{display:none}
+}
+
+/* Escáner */
+.scan-layer{position:fixed;inset:0;z-index:200;background:#000;display:grid;place-items:center}
+.scan-layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan-frame{position:relative;width:78%;max-width:420px;height:180px;border:3px solid var(--lime);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scan-layer p{position:absolute;top:calc(28px + var(--safe-top));margin:0;color:#fff;font-weight:600}
+.scan-layer button{position:absolute;bottom:calc(32px + var(--safe-bottom));min-height:48px;padding:0 32px;border:0;border-radius:999px;background:#fff;color:#14261A;font-weight:700}
+/* Resumen compacto en teléfono */
+@media(max-width:819px){
+  .kpi-grid{grid-template-columns:repeat(4,1fr);gap:2px;padding:5px;background:#fff;border-radius:18px;box-shadow:var(--shadow-sm)}
+  .kpi-grid .kpi-card{display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;text-align:center;padding:7px 2px;border-radius:13px;box-shadow:none;background:transparent;min-width:0}
+  .kpi-grid .kpi-val{font-size:1.45rem}
+  .kpi-grid .kpi-label{font-size:.7rem;white-space:nowrap}
+  .kpi-grid .kpi-card.active-filter{outline:0;background:#E7EFE3}
+  #expiredAlert:not([hidden]){display:block;width:100%;background:#FDE7E4;color:#A51B1B;border:0;border-radius:14px;padding:10px 14px;text-align:left;font-weight:700}
+  .fab-split-pill .fab-camera,.fab-split-pill .fab-add{padding:0 14px!important}
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fastmarket-static-v14';
+const CACHE_NAME = 'fastmarket-static-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './app.js',
   './seed-data.js',
   './manifest.json',
+  './vendor/zxing.min.js',
   './vendor/read-excel-file.min.js',
   './brand/app-icon-192.png',
   './brand/fast-market-logo.png',

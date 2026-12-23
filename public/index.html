@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./brand/app-icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./brand/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#4E8452">
+  <meta name="theme-color" content="#1C4A29">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fast Market">
@@ -20,7 +20,7 @@
   <meta property="og:image" content="./brand/og-fast-market.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
@@ -199,6 +199,7 @@
         <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         <span>Foto</span>
       </button>
+      <button type="button" class="fab-camera" id="btnFabScan" title="Escanear código"><span>Escanear</span></button>
       <button type="button" class="fab-add" id="btnFabAdd" title="Nuevo producto">
         <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>Nuevo</span>
@@ -301,6 +302,7 @@
           <div class="field">
             <label for="fCodigo">Código</label>
             <input type="text" id="fCodigo" class="input-ctrl">
+            <button type="button" class="mini-btn accent" id="btnScanField">Escanear código</button>
           </div>
         </div>
 
@@ -574,6 +576,7 @@
   </div>
 
   <script src="./vendor/read-excel-file.min.js"></script>
+  <script src="./vendor/zxing.min.js"></script>
   <script src="./permissions.js"></script>
   <script src="./seed-data.js"></script>
   <script src="./app.js"></script>

@@ -1616,6 +1616,38 @@
         : '#64748B';
   }
 
+  /* ---------- Escáner de códigos de barras ---------- */
+  function startScanner(onCode) {
+    if (!window.ZXing || !navigator.mediaDevices) { showToast('Este navegador no permite escanear'); return; }
+    const box = document.createElement('div');
+    box.className = 'scan-layer';
+    box.innerHTML = '<video playsinline muted></video><div class="scan-frame"></div><p>Centra el código de barras en el recuadro</p><button type="button">Cancelar</button>';
+    document.body.appendChild(box);
+    const reader = new ZXing.BrowserMultiFormatReader();
+    let done = false;
+    const close = () => { done = true; reader.reset(); box.remove(); };
+    box.querySelector('button').addEventListener('click', close);
+    reader.decodeFromConstraints({ video: { facingMode: 'environment' } }, box.querySelector('video'), (result) => {
+      if (!result || done) return;
+      close();
+      if (navigator.vibrate) navigator.vibrate(80);
+      onCode(result.getText().trim());
+    }).then(() => { if (done) reader.reset(); })
+      .catch(() => { close(); showToast('No se pudo abrir la cámara. Revisa el permiso'); });
+  }
+
+  function scanProduct() {
+    startScanner((code) => {
+      const item = state.items.find((x) => String(x.codigo || '').trim() === code && canAccessItem(x));
+      if (item) { openDetailModal(item.id); return; }
+      openProductModal('new');
+      if (can('products.create')) {
+        document.getElementById('fCodigo').value = code;
+        showToast('Código nuevo: completa nombre y fecha');
+      }
+    });
+  }
+
   function openProductModal(mode, itemId = null, preloadedPhoto = '') {
     if (mode === 'new' && !can('products.create')) {
       showToast('Tu cuenta no tiene permiso para crear nuevos productos');
@@ -2979,6 +3011,11 @@
     });
 
     // FAB & Desktop CTAs
+    document.getElementById('btnFabScan').addEventListener('click', scanProduct);
+    document.getElementById('btnScanField').addEventListener('click', () => {
+      const field = document.getElementById('fCodigo');
+      if (!field.readOnly) startScanner((code) => { field.value = code; });
+    });
     document.getElementById('btnFabAdd').addEventListener('click', () => openProductModal('new'));
     document.getElementById('btnDesktopAdd').addEventListener('click', () => openProductModal('new'));
     document.getElementById('btnFabPhotoAdd').addEventListener('click', () => triggerInstantCamera('new_with_photo'));
